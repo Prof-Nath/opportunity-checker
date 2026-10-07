@@ -1,0 +1,11 @@
+/** Replaceable product identity. Domain and contact values deliberately remain unset. */
+export const brand = {
+  name: 'Opportunity Checker', parent: 'The Blues', monogram: 'oc',
+  description: 'Find opportunities that fit you. Understand eligibility, prepare with confidence, and track your next step.',
+  domain: '', contactEmail: '', logo: '', favicon: '/favicon.svg',
+  colors: { primary: '#154fe6', ink: '#102034', accent: '#c5f16c' },
+};
+export const features = { ai: false, payments: false, documentUploads: false, ecosystem: false, push: false };
+export const categories = ['Scholarship','Bursary','Grant','Internship','SIWES / Industrial training','Graduate program','Traineeship','Fellowship','Research','Exchange','Bootcamp','Certification','Competition','Hackathon','Conference','Startup grant','Accelerator / Incubator','Volunteer','Youth / Leadership','Other'];
+export const stages = ['Saved','Interested','Preparing','Ready to Apply','Applied','Interview/Next Stage','Offer/Award','Rejected','Withdrawn'];
+export const educationLevels = ['Undergraduate','Graduate','Postgraduate','Secondary school','Other'];

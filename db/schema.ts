@@ -1,0 +1,7 @@
+import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
+export const opportunities=sqliteTable('opportunities',{id:text('id').primaryKey(),data:text('data').notNull(),published:integer('published').notNull().default(0),updatedAt:text('updated_at').notNull()});
+export const profiles=sqliteTable('profiles',{userId:text('user_id').primaryKey(),data:text('data').notNull(),updatedAt:text('updated_at').notNull()});
+export const saves=sqliteTable('saves',{userId:text('user_id').notNull(),opportunityId:text('opportunity_id').notNull().references(()=>opportunities.id),createdAt:text('created_at').notNull()},t=>[primaryKey({columns:[t.userId,t.opportunityId]})]);
+export const applications=sqliteTable('applications',{id:text('id').notNull(),userId:text('user_id').notNull(),opportunityId:text('opportunity_id').notNull().references(()=>opportunities.id),data:text('data').notNull(),updatedAt:text('updated_at').notNull()},t=>[primaryKey({columns:[t.userId,t.opportunityId]})]);
+export const events=sqliteTable('events',{id:text('id').primaryKey(),userId:text('user_id'),type:text('type').notNull(),payload:text('payload').notNull(),createdAt:text('created_at').notNull()});
+export const audits=sqliteTable('audits',{id:text('id').primaryKey(),actor:text('actor').notNull(),action:text('action').notNull(),target:text('target').notNull(),createdAt:text('created_at').notNull()});
