@@ -1,5 +1,5 @@
 """Execute HTTP checks against the built Worker, restart it, and verify durable state."""
-import subprocess,os,signal,time,urllib.request,json
+import subprocess,os,signal,time,urllib.request,json,sqlite3,glob,uuid
 command=['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','dev','--config','dist/server/wrangler.json','--local','--persist-to','.wrangler/state','--ip','127.0.0.1','--port','8788','--inspector-port','0','--var','ADMIN_EMAILS:admin-test@sites.test']
 def start():
     log=open('.sites-runtime/restart-server.log','a')
@@ -12,9 +12,27 @@ def stop(process):
     os.killpg(process.pid,signal.SIGTERM)
     try:process.wait(timeout=10)
     except subprocess.TimeoutExpired:os.killpg(process.pid,signal.SIGKILL)
+# Seed expired operational rows locally; prove cleanup never expires private records.
+paths=[p for p in glob.glob('.wrangler/state/v3/d1/**/*.sqlite',recursive=True) if not p.endswith('metadata.sqlite')]
+assert len(paths)==1,'Expected one local application database'
+retention_id='retention-'+str(uuid.uuid4())
+c=sqlite3.connect(paths[0]);old='2000-01-01T00:00:00.000Z'
+c.execute('INSERT INTO profiles (user_id,data,updated_at) VALUES (?,?,?)',(retention_id,'{}',old))
+c.execute('INSERT INTO notifications (id,user_id,dedupe_key,type,title,message,created_at) VALUES (?,?,?,?,?,?,?)',(retention_id,retention_id,retention_id,'test','Development only','Retention test',old))
+c.execute('INSERT INTO notification_keys (user_id,key,created_at) VALUES (?,?,?)',(retention_id,retention_id,old))
+c.execute('INSERT INTO audits (id,actor,action,target,created_at) VALUES (?,?,?,?,?)',(retention_id,retention_id,'test',retention_id,old))
+c.execute('INSERT INTO imports (id,actor,accepted,rejected,errors,created_at) VALUES (?,?,0,0,?,?)',(retention_id,retention_id,'[]',old))
+c.execute('INSERT INTO rate_limits (key,count,expires_at) VALUES (?,1,0)',(retention_id,))
+c.execute("DELETE FROM metadata WHERE key LIKE 'maintenance:%'");c.commit();c.close()
 p=start()
-try:subprocess.run(['python3','tests/http.test.py'],check=True)
+try:subprocess.run(['python3','tests/http-v2.test.py'],check=True)
 finally:stop(p)
+c=sqlite3.connect(paths[0])
+for table,column in [('notifications','id'),('audits','id'),('imports','id'),('rate_limits','key')]:
+    assert not c.execute('SELECT 1 FROM '+table+' WHERE '+column+'=?',(retention_id,)).fetchone(),'Expired operational row retained: '+table
+assert c.execute('SELECT 1 FROM profiles WHERE user_id=?',(retention_id,)).fetchone(),'Private profile automatically expired'
+assert c.execute('SELECT 1 FROM notification_keys WHERE user_id=?',(retention_id,)).fetchone(),'Deduplication tombstone lost'
+c.close();print('PASS retention cleanup expires operational rows and retains private profiles and dedupe keys')
 p=start()
 try:
     state=json.load(open('.sites-runtime/http-test-state.json'))
@@ -22,6 +40,11 @@ try:
     with urllib.request.urlopen(req,timeout=10) as r:data=json.loads(r.read())
     assert data['profile']==state['profile'],'Profile lost after runtime restart'
     assert data['applications'][0]['notes']==state['notes'],'Notes lost after runtime restart'
-    assert data['applications'][0]['stage']=='Applied','Stage lost after runtime restart'
+    assert data['applications'][0]['stage']=='Preparing','Stage lost after runtime restart'
+    assert data['applications'][0]['nextAction']=='Request an updated transcript','Next action lost after restart'
+    alert_req=urllib.request.Request('http://127.0.0.1:8788/api/data?view=alerts',headers={'oai-authenticated-user-id':state['user'][0],'oai-authenticated-user-email':state['user'][1]})
+    with urllib.request.urlopen(alert_req,timeout=10) as r:alerts=json.loads(r.read())
+    assert any(n['id']==state['notificationId'] and n['read_at'] for n in alerts['notifications']),'Notification/read state lost after restart'
+    print('PASS rich application workspace and notification/read state persist across a full Worker restart')
     print('PASS profile, checklist, application notes and stage persist across a full Worker restart')
 finally:stop(p)

@@ -1,49 +1,38 @@
 import {getChatGPTUser} from '../../chatgpt-auth';
-import {database,ensureFixtures,adminFor,eventStatement} from '@/lib/store';
-import {profileSchema,opportunitySchema,applicationSchema} from '@/lib/validation';
+import {database,ensureFixtures,adminFor,eventStatement,structuredError} from '@/lib/store';
+import {profileSchema,opportunitySchema,applicationSchema,preferenceSchema} from '@/lib/validation';
+import {catalogue} from '@/lib/catalog';
+import {HttpError,readBody,rateLimit} from '@/lib/protection';
+import {saveOpportunity,adminOverview,importOpportunities} from '@/lib/admin';
+import {getPreferences,syncAlerts} from '@/lib/alerts';
+import {maintenance,retentionPolicy} from '@/lib/retention';
+import {normalizeOpportunity} from '@/lib/domain';
+import {validateImport} from '@/lib/ingestion';
 export const dynamic='force-dynamic';
-function json(value:unknown,status=200){return Response.json(value,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});}
-export async function GET(){
- try{
-  const user=await getChatGPTUser(); const admin=user?adminFor(user.email):false;
-  await ensureFixtures();const db=database();
-  const all=await db.prepare(admin?'SELECT data FROM opportunities ORDER BY updated_at DESC':'SELECT data FROM opportunities WHERE published = 1 ORDER BY updated_at DESC').all<{data:string}>();
-  let profile=null;let saved:string[]=[];let applications:unknown[]=[];
-  if(user){const row=await db.prepare('SELECT data FROM profiles WHERE user_id = ?').bind(user.userId).first<{data:string}>();profile=row?JSON.parse(row.data):null;
-   const s=await db.prepare('SELECT opportunity_id FROM saves WHERE user_id = ?').bind(user.userId).all<{opportunity_id:string}>();saved=s.results.map(v=>v.opportunity_id);
-   const a=await db.prepare('SELECT data FROM applications WHERE user_id = ? ORDER BY updated_at DESC').bind(user.userId).all<{data:string}>();applications=a.results.map(v=>JSON.parse(v.data));}
-  return json({opportunities:all.results.map(v=>JSON.parse(v.data)),profile,saved,applications,admin,user:user?{displayName:user.displayName}:null});
- }catch(e){console.error('Data read failed',e);return json({error:'We could not load your workspace. Please try again.'},503);}
-}
-export async function POST(request:Request){
- try{
-  const user=await getChatGPTUser();if(!user)return json({error:'Sign in to continue.'},401);
-  const origin=request.headers.get('origin');let sameOrigin=false;try{sameOrigin=!!origin&&new URL(origin).origin===new URL(request.url).origin}catch{}if(!sameOrigin)return json({error:'Request origin not allowed.'},403);
-  if(!request.headers.get('content-type')?.startsWith('application/json'))return json({error:'JSON required.'},415);
-  if(Number(request.headers.get('content-length')||0)>65536)return json({error:'Request too large.'},413);
-  const text=await request.text();if(text.length>65536)return json({error:'Request too large.'},413);
-  let body;try{body=JSON.parse(text)}catch{return json({error:'Invalid JSON.'},400)}
-  if(!body||typeof body!=='object'||Array.isArray(body))return json({error:'Invalid request.'},400);
-  const db=database();const now=new Date().toISOString();
-  if(body.action==='profile'){
-   const parsed=profileSchema.safeParse(body.data);if(!parsed.success)return json({error:parsed.error.issues.map(v=>`${v.path.join('.')}: ${v.message}`).join('; ')},400);
-   await db.batch([db.prepare('INSERT INTO profiles (user_id,data,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at').bind(user.userId,JSON.stringify(parsed.data),now),eventStatement('profile.updated',user.userId,{})]);
-  }else if(body.action==='save'){
-   if(typeof body.opportunityId!=='string'||typeof body.saved!=='boolean')return json({error:'Invalid save request.'},400);
-   const o=await db.prepare('SELECT id FROM opportunities WHERE id = ? AND published = 1').bind(body.opportunityId).first();if(!o)return json({error:'Opportunity unavailable.'},404);
-   await (body.saved?db.prepare('INSERT OR IGNORE INTO saves (user_id,opportunity_id,created_at) VALUES (?,?,?)').bind(user.userId,body.opportunityId,now):db.prepare('DELETE FROM saves WHERE user_id = ? AND opportunity_id = ?').bind(user.userId,body.opportunityId)).run();
-  }else if(body.action==='application'){
-   const parsed=applicationSchema.safeParse(body.data);if(!parsed.success)return json({error:parsed.error.issues.map(v=>`${v.path.join('.')}: ${v.message}`).join('; ')},400);
-   const o=await db.prepare('SELECT id FROM opportunities WHERE id = ? AND published = 1').bind(parsed.data.opportunityId).first();if(!o)return json({error:'Opportunity unavailable.'},404);
-   const existing=await db.prepare('SELECT id FROM applications WHERE user_id = ? AND opportunity_id = ?').bind(user.userId,parsed.data.opportunityId).first<{id:string}>();
-   const id=existing?.id||crypto.randomUUID();const data={...parsed.data,id,updatedAt:now};
-   await db.batch([db.prepare('INSERT INTO applications (id,user_id,opportunity_id,data,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id,opportunity_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at').bind(id,user.userId,data.opportunityId,JSON.stringify(data),now),eventStatement('application.updated',user.userId,{opportunityId:data.opportunityId,stage:data.stage})]);
-  }else if(body.action==='opportunity'){
-   if(!adminFor(user.email))return json({error:'Administrator access required.'},403);
-   const parsed=opportunitySchema.safeParse(body.data);if(!parsed.success)return json({error:parsed.error.issues.map(v=>`${v.path.join('.')}: ${v.message}`).join('; ')},400);
-   const data=parsed.data;
-   await db.batch([db.prepare('INSERT INTO opportunities (id,data,published,updated_at) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,published=excluded.published,updated_at=excluded.updated_at').bind(data.id,JSON.stringify(data),data.published?1:0,now),db.prepare('INSERT INTO audits (id,actor,action,target,created_at) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),user.userId,'opportunity.upsert',data.id,now),eventStatement('opportunity.updated',null,{opportunityId:data.id})]);
-  }else return json({error:'Unknown action.'},400);
-  return json({ok:true});
- }catch(e){console.error('Data write failed',e);return json({error:'We could not save this change. Your input is still here; please retry.'},503);}
-}
+function json(value:unknown,status=200,retryAfter?:number){return Response.json(value,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',...(retryAfter?{'Retry-After':String(retryAfter)}:{})}});}
+function invalid(error:{issues:{path:(string|number)[];message:string}[]}){throw new HttpError(400,error.issues.map(v=>`${v.path.join('.')}: ${v.message}`).join('; '));}
+function failure(e:unknown,operation:string){if(e instanceof HttpError)return json({error:e.message},e.status,e.retryAfter);const requestId=crypto.randomUUID();structuredError(operation,e,requestId);return json({error:'This action is temporarily unavailable. Your input is still here; please retry.',requestId},503);}
+export async function GET(request:Request){try{
+ const user=await getChatGPTUser(),admin=user?adminFor(user.email):false;const db=database();await ensureFixtures();await rateLimit(user?.userId||'public:'+ (request.headers.get('cf-connecting-ip')||'shared'),'read');await maintenance();const params=new URL(request.url).searchParams,view=params.get('view')||'discover';if(view==='admin'&&!admin)throw new HttpError(403,'Administrator access required.');
+ let profile=null,saved:string[]=[],applications:unknown[]=[];let prefs=null,notifications:unknown[]=[];
+ if(user){const [pr,s,a]=await db.batch<Record<string,unknown>>([db.prepare('SELECT data FROM profiles WHERE user_id=?').bind(user.userId),db.prepare('SELECT opportunity_id FROM saves WHERE user_id=? ORDER BY created_at DESC LIMIT 1000').bind(user.userId),db.prepare('SELECT data FROM applications WHERE user_id=? ORDER BY updated_at DESC LIMIT 100').bind(user.userId)]);profile=pr.results[0]?JSON.parse(pr.results[0].data as string):null;saved=s.results.map(v=>v.opportunity_id as string);applications=a.results.map(v=>JSON.parse(v.data as string));prefs=await getPreferences(user.userId);
+ if(['home','alerts'].includes(view))await syncAlerts(user.userId,profile,prefs);
+ const n=await db.prepare('SELECT id,type,opportunity_id,title,message,created_at,read_at FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 50').bind(user.userId).all();notifications=n.results;}
+ let facets={location:[] as string[],funding:[] as string[],provider:[] as string[]};if(['discover','saved','admin'].includes(view)){const f=await db.batch<{value:string}>([db.prepare('SELECT DISTINCT location AS value FROM opportunities WHERE published=1 ORDER BY location LIMIT 50'),db.prepare('SELECT DISTINCT funding AS value FROM opportunities WHERE published=1 ORDER BY funding LIMIT 50'),db.prepare("SELECT DISTINCT json_extract(data,'$.provider') AS value FROM opportunities WHERE published=1 ORDER BY value LIMIT 50")]);facets={location:f[0].results.map(r=>r.value),funding:f[1].results.map(r=>r.value),provider:f[2].results.map(r=>r.value)};}
+ const catalog=await catalogue(params,user?.userId||null,admin,profile);if(view==='home'){const priority=await db.prepare('SELECT o.data,o.revision FROM opportunities o WHERE o.published=1 AND (o.deadline IS NOT NULL OR EXISTS(SELECT 1 FROM applications a WHERE a.user_id=? AND a.opportunity_id=o.id)) ORDER BY CASE WHEN EXISTS(SELECT 1 FROM applications a WHERE a.user_id=? AND a.opportunity_id=o.id) THEN 0 ELSE 1 END,o.deadline LIMIT 12').bind(user?.userId||'',user?.userId||'').all<{data:string;revision:string}>();const known=new Set(catalog.items.map(o=>o.id));for(const r of priority.results){const o={...normalizeOpportunity(JSON.parse(r.data)),revision:r.revision};if(!known.has(o.id))catalog.items.push(o)}}let history:unknown[]=[];if(view==='detail'&&admin){const h=await db.prepare('SELECT id,changes,before,after,created_at FROM opportunity_versions WHERE opportunity_id=? ORDER BY created_at DESC LIMIT 20').bind(params.get('id')).all();history=h.results;}
+ return json({opportunities:catalog.items,facets,pagination:catalog.pagination,profile,saved,applications,admin,user:user?{displayName:user.displayName}:null,preferences:prefs,notifications,history,operations:admin&&view==='admin'?await adminOverview():null,retention:retentionPolicy()});
+ }catch(e){return failure(e,'workspace.read')}}
+export async function POST(request:Request){try{
+ const user=await getChatGPTUser();if(!user)throw new HttpError(401,'Sign in to continue.');const body=await readBody(request);const adminAction=['opportunity','import','duplicate','history'].includes(body.action);if(adminAction&&!adminFor(user.email))throw new HttpError(403,'Administrator access required.');await rateLimit(user.userId,body.action==='import'?'import':adminAction?'admin':'write');const db=database(),now=new Date().toISOString();
+ if(body.action==='profile'){const p=profileSchema.safeParse(body.data);if(!p.success)invalid(p.error);await db.batch([db.prepare('INSERT INTO profiles (user_id,data,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at').bind(user.userId,JSON.stringify(p.data),now),eventStatement('profile.updated',user.userId,{})]);}
+ else if(body.action==='save'){if(typeof body.opportunityId!=='string'||typeof body.saved!=='boolean')throw new HttpError(400,'Invalid save request.');if(body.saved){if(!await db.prepare('SELECT id FROM opportunities WHERE id=? AND published=1').bind(body.opportunityId).first())throw new HttpError(404,'Opportunity unavailable.');await db.prepare('INSERT OR IGNORE INTO saves (user_id,opportunity_id,created_at) VALUES (?,?,?)').bind(user.userId,body.opportunityId,now).run();}else await db.prepare('DELETE FROM saves WHERE user_id=? AND opportunity_id=?').bind(user.userId,body.opportunityId).run();}
+ else if(body.action==='application'){const p=applicationSchema.safeParse(body.data);if(!p.success)invalid(p.error);const old=await db.prepare('SELECT id,data FROM applications WHERE user_id=? AND opportunity_id=?').bind(user.userId,p.data!.opportunityId).first<{id:string;data:string}>();if(!old&&!await db.prepare('SELECT id FROM opportunities WHERE id=? AND published=1').bind(p.data!.opportunityId).first())throw new HttpError(404,'Opportunity unavailable.');const id=old?.id||crypto.randomUUID(),data={...p.data,id,updatedAt:now};await db.batch([db.prepare('INSERT INTO applications (id,user_id,opportunity_id,data,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id,opportunity_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at').bind(id,user.userId,data.opportunityId,JSON.stringify(data),now),eventStatement('application.updated',user.userId,{opportunityId:data.opportunityId,stage:data.stage})]);}
+ else if(body.action==='opportunity'){const p=opportunitySchema.safeParse(body.data);if(!p.success)invalid(p.error);await saveOpportunity(p.data!,user.userId);}
+ else if(body.action==='duplicate'){if(typeof body.opportunityId!=='string')throw new HttpError(400,'Opportunity ID required.');const row=await db.prepare('SELECT data FROM opportunities WHERE id=?').bind(body.opportunityId).first<{data:string}>();if(!row)throw new HttpError(404,'Opportunity not found.');const o={...JSON.parse(row.data),id:crypto.randomUUID(),revision:undefined,published:false,workflow:'Draft',reviewConfirmed:false,title:JSON.parse(row.data).title+' (draft copy)',addedAt:now};const p=opportunitySchema.safeParse(o);if(!p.success)invalid(p.error);await saveOpportunity(p.data!,user.userId);}
+ else if(body.action==='import'){if(!['json','csv'].includes(body.format)||typeof body.content!=='string')throw new HttpError(400,'Choose JSON or CSV and provide content.');const result=validateImport(body.format,body.content);let errors=result.errors;const ids=result.records.map(o=>o.id);if(ids.length){const exists=await db.prepare('SELECT id FROM opportunities WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all();if(exists.results.length)errors=[...errors,{row:0,error:'One or more IDs already exist; imports never overwrite records.'}];}if(body.preview)return json({ok:!errors.length,preview:result.records,errors});const importId=crypto.randomUUID();if(errors.length){await db.prepare('INSERT INTO imports (id,actor,accepted,rejected,errors,created_at) VALUES (?,?,0,?,?,?)').bind(importId,user.userId,errors.length,JSON.stringify(errors),now).run();return json({error:'Import rejected. No records were published or written.',errors},400);} // One atomic batch writes every validated draft and its version/audit record.
+ await importOpportunities(result.records,user.userId,importId);return json({ok:true,imported:result.records.length});}
+ else if(body.action==='preferences'){const p=preferenceSchema.safeParse(body.data);if(!p.success)invalid(p.error);await db.prepare('INSERT INTO preferences (user_id,data) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data').bind(user.userId,JSON.stringify(p.data)).run();}
+ else if(body.action==='notification'){if(body.all===true)await db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL').bind(now,user.userId).run();else {if(typeof body.id!=='string')throw new HttpError(400,'Notification ID required.');await db.prepare('UPDATE notifications SET read_at=? WHERE id=? AND user_id=?').bind(now,body.id,user.userId).run();}}
+ else if(body.action==='delete-private-data'){if(body.confirm!=='DELETE')throw new HttpError(400,'Deletion requires explicit confirmation.');await db.batch(['profiles','saves','applications','notifications','notification_keys','preferences'].map(table=>db.prepare(`DELETE FROM ${table} WHERE user_id=?`).bind(user.userId)));await db.prepare('DELETE FROM events WHERE user_id=?').bind(user.userId).run();}
+ else throw new HttpError(400,'Unknown action.');return json({ok:true});
+ }catch(e){return failure(e,'workspace.write')}}
