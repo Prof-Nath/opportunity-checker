@@ -85,6 +85,12 @@ for scope,limit in [('read',120),('admin',30),('import',10)]:
     normal=400 if scope=='admin' else 200
     check(scope+' rate budget enforced independently',statuses[:limit]==[normal]*limit and statuses[-1]==429)
 
+recent=('recent-saved-'+suffix,'recent-test@sites.test')
+post('save',recent,opportunityId='demo-engineering',saved=True)
+post('save',recent,opportunityId='demo-research',saved=True)
+recent_response=get('saved',recent,'&sort=saved')[1]
+check('Saved sorts by owner bookmark time rather than publication time',len(recent_response['opportunities'])==2 and recent_response['opportunities'][0]['id']==recent_response['saved'][0])
+check('owner workflow filter returns only matching drafts',all(o['workflow']=='Needs Review' for o in get('admin',admin,'&workflow=Needs%20Review')[1]['opportunities']))
 # Capture a real persistent notification and richer workspace for the restart assertion.
 state={'user':a,'profile':profile,'notes':'Private V2 notes','notificationId':id}
 with open('.sites-runtime/http-test-state.json','w') as f:json.dump(state,f)

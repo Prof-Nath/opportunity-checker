@@ -74,3 +74,7 @@ Responsive desktop/mobile CSS and existing Light/Dark/System support are preserv
 No real opportunity was added. The eight fictional samples remain fictional; synthetic sourced records exist only in local tests. No live sourcing/verification claim is made.
 
 Next: curate a small independently checked official-source catalogue using this review workflow; perform signed-in desktop/mobile and OAuth acceptance; add scheduled alert/cleanup jobs and operational monitoring; measure representative catalogue/user workloads; add full-text/cursor queries and private application pagination where measurements justify them. Also extend locale-aware country/discipline vocabularies and privacy/export policies before broad international launch.
+
+## Version 3 experience release
+
+The current frontend extends Milestone 2 with a shared responsive visual system, landing/workspace redesign, deterministic Next best action, rich cards, decision-page matching, progressive Passport/onboarding, stage-oriented application list, saved-time sorting, notification categories and efficient owner filters. No schema migration or data reset is introduced. See `docs/VERSION_3_REPORT.md` for the audit, exact changes, tests, measured asset sizes and browser/device limitations.
