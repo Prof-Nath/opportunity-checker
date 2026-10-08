@@ -13,10 +13,11 @@ export function validateImport(format:'json'|'csv',text:string){
   if(format==='csv'){for(const f of arrayFields)if(f in r)r[f]=r[f]?String(r[f]).split('|').map(v=>v.trim()).filter(Boolean):[];for(const f of ['sample','eligibilityComplete'])if(f in r){if(!['true','false',''].includes(r[f])){errors.push({row:i+1,error:`${f}: use true or false`});}r[f]=r[f]==='true'}for(const f of ['opens','deadline','checkedAt','deadlineDate'])if(r[f]==='')r[f]=null;}
   const base={id:crypto.randomUUID(),title:'',provider:'',category:'Other',summary:'',benefits:'',location:'Not specified',mode:'Not specified',funding:'Not specified',education:[],nationalities:[],fields:[],skills:[],academicYears:[],requirements:[],documents:[],process:[],opens:null,deadline:null,deadlineType:'unknown',sourceUrl:'',applyUrl:'',sourceType:'Manual review',checkedAt:null,verificationNote:'Imported candidate; source statements require human review.',eligibilityComplete:false,extraEligibility:'',sample:false,addedAt:new Date().toISOString()};
   // Imports never transfer publication or verification authority.
-  const parsed=opportunitySchema.safeParse({...base,...r,published:false,workflow:'Needs Review',verification:'Needs review',reviewConfirmed:false,checkedAt:null});
+  const parsed=opportunitySchema.safeParse({...base,...r,published:false,workflow:'Needs Review',verification:'Needs review',reviewConfirmed:false,reviewState:'Awaiting verification',checkedAt:null});
   if(!parsed.success)errors.push({row:i+1,error:parsed.error.issues.map(v=>`${v.path.join('.')}: ${v.message}`).join('; ')});
   else accepted.push(normalizeOpportunity(parsed.data));
  }
+ const signatures=accepted.filter(o=>!o.sample).map(o=>(o.provider.trim()+'|'+o.title.trim()).toLowerCase());if(new Set(signatures).size!==signatures.length)errors.push({row:0,error:'Duplicate provider/title candidates in this import'});
  const ids=accepted.map(o=>o.id);if(new Set(ids).size!==ids.length)errors.push({row:0,error:'Duplicate record IDs in import'});
  return {records:errors.length?[]:accepted,errors};
 }

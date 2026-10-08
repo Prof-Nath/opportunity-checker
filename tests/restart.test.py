@@ -25,7 +25,7 @@ c.execute('INSERT INTO imports (id,actor,accepted,rejected,errors,created_at) VA
 c.execute('INSERT INTO rate_limits (key,count,expires_at) VALUES (?,1,0)',(retention_id,))
 c.execute("DELETE FROM metadata WHERE key LIKE 'maintenance:%'");c.commit();c.close()
 p=start()
-try:subprocess.run(['python3','tests/http-v2.test.py'],check=True)
+try:subprocess.run(['python3','tests/http-v4.test.py'],check=True)
 finally:stop(p)
 c=sqlite3.connect(paths[0])
 for table,column in [('notifications','id'),('audits','id'),('imports','id'),('rate_limits','key')]:
@@ -46,5 +46,9 @@ try:
     with urllib.request.urlopen(alert_req,timeout=10) as r:alerts=json.loads(r.read())
     assert any(n['id']==state['notificationId'] and n['read_at'] for n in alerts['notifications']),'Notification/read state lost after restart'
     print('PASS rich application workspace and notification/read state persist across a full Worker restart')
+    job_req=urllib.request.Request('http://127.0.0.1:8788/api/scheduled-alerts',headers={'oai-authenticated-user-id':'restart-admin','oai-authenticated-user-email':'admin-test@sites.test'})
+    with urllib.request.urlopen(job_req,timeout=10) as r:job=json.loads(r.read())
+    assert job['job']['status']=='completed','Job checkpoint lost after restart'
+    print('PASS daily job completion persists across Worker restart')
     print('PASS profile, checklist, application notes and stage persist across a full Worker restart')
 finally:stop(p)
