@@ -36,10 +36,10 @@ if p.get('mode')=='acceptance':
     write=probe('/api/scheduled-alerts','POST',proof=True);readback=probe('/api/scheduled-alerts',proof=True)
     check('signed processor invocation and durable readback',write[0]==200 and readback[0]==200 and write[1]['job']==readback[1]['job'])
     data=call('/api/data?dataset=real&limit=24');ids=[o['id'] for o in data['opportunities']]
-    check('six real primary-source records published',len(ids)==6 and all(not o['sample'] and o['sourceEvidence'] and o['reviewConfirmed'] for o in data['opportunities']))
+    check('seven real primary-source records published',len(ids)==7 and all(not o['sample'] and o['sourceEvidence'] and o['reviewConfirmed'] for o in data['opportunities']))
     check('anonymous service has no private user identity/activity',not data['profile'] and not data['applications'] and not data['saved'] and not data['admin'])
     samples=call('/api/data?dataset=sample&limit=24');check('eight original fictional records retained',len(samples['opportunities'])==8 and all(o['sample'] and not o['applyUrl'] for o in samples['opportunities']))
-    defaults=call('/api/data');check('default discovery is real-only',len(defaults['opportunities'])==6 and all(not o['sample'] for o in defaults['opportunities']))
+    defaults=call('/api/data');check('default discovery is real-only',len(defaults['opportunities'])==7 and all(not o['sample'] for o in defaults['opportunities']))
     filtered=call('/api/data?audience=Nigeria&category=Internship');check('Nigeria and internship filters combine',len(filtered['opportunities'])==1 and filtered['opportunities'][0]['id']=='real-au-internship-2026')
     check('owner workspace protected without user identity',probe('/api/data?view=admin')[0]==403)
     check('Passport writes protected without user identity',probe('/api/data','POST',body=b'{"action":"profile","data":{}}')[0]==401)

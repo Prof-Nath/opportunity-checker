@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import PreparationWorkspace from '../components/preparation-workspace';
+import {catalogueV45} from '../lib/catalogue-v45';
+import {startPreparation} from '../lib/preparation';
+import type {Application} from '../lib/domain';
+const o=catalogueV45[2];const app:Application={id:'test-ui',opportunityId:o.id,stage:'Preparing',notes:'',checklist:[],importantDate:'',applicationUrl:o.applyUrl,updatedAt:'2026-10-09T00:00:00Z',roundSnapshot:o.rounds![0]};app.preparation=startPreparation(o,app);
+test('loaded preparation UI shows source, round, unknowns, readiness and separate external application action',()=>{const html=renderToStaticMarkup(<PreparationWorkspace id={o.id} initial={{application:app,profile:{name:'Learner'},opportunity:o}}/>);assert.equal((html.match(/<h1/g)||[]).length,1);assert.match(html,/Required by source/);assert.match(html,/Self-reported preparation/);assert.match(html,/Open official application/);assert.match(html,/does not submit anything/);assert.match(html,/Personal|personal task/);assert.match(html,/Preparation status/);assert.match(html,/Application drafts/);assert.match(html,/noopener noreferrer/)});
+test('historical preparation UI warns rather than replacing saved context or sending current application',()=>{const a={...app,roundSnapshot:{...app.roundSnapshot!,id:'old-round'}};a.preparation=startPreparation(o,a);const html=renderToStaticMarkup(<PreparationWorkspace id={o.id} initial={{application:a,profile:null,opportunity:o}}/>);assert.match(html,/Needs verification/);assert.match(html,/earlier recorded round/);assert.doesNotMatch(html,/Open official application/);assert.match(html,/not silently replaced/)});

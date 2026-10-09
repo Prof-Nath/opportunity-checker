@@ -11,7 +11,7 @@ export function validateImport(format:'json'|'csv',text:string){
  const errors:{row:number;error:string}[]=[];const accepted:Opportunity[]=[];
  for(let i=0;i<records.length;i++){
   const raw=records[i];if(!raw||typeof raw!=='object'||Array.isArray(raw)){errors.push({row:i+1,error:'Expected an opportunity object'});continue}
-  const r={...raw};
+  const r={...raw};if(Array.isArray(r.preparationRequirements))r.preparationRequirements=r.preparationRequirements.map((v:unknown)=>v&&typeof v==='object'?{...v,classification:'Needs verification'}:v);
   if(format==='csv'){for(const f of arrayFields)if(f in r)r[f]=r[f]?String(r[f]).split('|').map(v=>v.trim()).filter(Boolean):[];for(const f of ['sample','eligibilityComplete'])if(f in r){if(!['true','false',''].includes(r[f])){errors.push({row:i+1,error:`${f}: use true or false`});}r[f]=r[f]==='true'}for(const f of ['opens','deadline','checkedAt','deadlineDate'])if(r[f]==='')r[f]=null;}
   const base={id:crypto.randomUUID(),title:'',provider:'',category:'Other',summary:'',benefits:'',location:'Not specified',mode:'Not specified',funding:'Not specified',education:[],nationalities:[],fields:[],skills:[],academicYears:[],requirements:[],documents:[],process:[],opens:null,deadline:null,deadlineType:'unknown',sourceUrl:'',applyUrl:'',sourceType:'Manual review',checkedAt:null,verificationNote:'Imported candidate; source statements require human review.',eligibilityComplete:false,extraEligibility:'',sample:false,addedAt:new Date().toISOString()};
   // Imports never transfer publication or verification authority.

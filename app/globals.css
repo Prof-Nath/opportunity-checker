@@ -40,3 +40,14 @@
 .filter-sheet>button{width:44px;height:44px}
 .filter-sheet [data-slot=sheet-title]{padding-right:44px}
 .card-fit{margin-bottom:18px}.card-bottom{margin-top:auto}
+
+/* Preparation extends the existing V3 token system; private content stays readable on phones. */
+.prep-record{margin-block:1.25rem;padding:1.25rem;border:1px solid var(--line);border-radius:var(--radius,16px);min-width:0}
+.prep-record legend{padding-inline:.5rem;font-weight:600}.prep-task{padding:1rem 0;border-bottom:1px solid var(--line)}
+.prep-task summary{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;cursor:pointer;list-style:revert}.prep-task summary strong{flex:1;min-width:12rem}
+.prep-task[open] summary{margin-bottom:1rem}.prep-task textarea,.prep-record textarea{width:100%;resize:vertical}
+.prep-draft-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:1rem 0}
+.prep-draft-row>div{flex:1;min-width:12rem}.prep-draft-row span{display:block;font-size:.875rem;color:var(--muted-foreground)}
+.prep-reuse{display:flex;gap:1rem;align-items:end;flex-wrap:wrap;margin-block:1.5rem}.prep-reuse label{flex:1;min-width:12rem}
+.prep-count{font-size:1.35rem;display:block;margin-block:1rem}.draft-version{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.875rem}
+@media(max-width:640px){.prep-record{padding:1rem}.prep-task summary strong{flex-basis:100%}.prep-reuse>*{width:100%}.prep-draft-row>div{flex-basis:100%}}

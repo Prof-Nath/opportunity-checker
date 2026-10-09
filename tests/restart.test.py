@@ -32,6 +32,7 @@ c.execute("DELETE FROM metadata WHERE key LIKE 'maintenance:%'");c.commit();c.cl
 p=start()
 try:
     subprocess.run(['python3','tests/http-v45.test.py'],check=True)
+    subprocess.run(['python3','tests/http-v5.test.py'],check=True)
     subprocess.run(['python3','tests/scale.test.py'],check=True)
 finally:stop(p)
 c=sqlite3.connect(paths[0])
@@ -64,5 +65,13 @@ try:
     c=sqlite3.connect(paths[0]);assert c.execute('SELECT 1 FROM metadata WHERE key=?',('service-nonce:'+state45['nonce'],)).fetchone(),'Replay protection lost after restart';c.close()
     print('PASS application round and service replay nonce survive Worker restart')
 
+    state5=json.load(open('.sites-runtime/v5-restart-state.json'))
+    req5=urllib.request.Request('http://127.0.0.1:8788/api/prepare?opportunityId='+state5['opportunityId'],headers={'oai-authenticated-user-id':state5['user'][0],'oai-authenticated-user-email':state5['user'][1]})
+    with urllib.request.urlopen(req5,timeout=10) as r:workspace5=json.load(r)
+    assert workspace5['profile']['plus']==state5['plus'],'Passport Plus lost on restart'
+    assert workspace5['application']['preparation']['drafts'][0]==state5['draft'],'Draft/history lost on restart'
+    assert workspace5['application']['preparation']['tasks'][0]==state5['task'],'Task lost on restart'
+    assert workspace5['application']['roundSnapshot']['id']==state5['round'],'V5 round lost on restart'
+    print('PASS Passport Plus, draft/history, readiness/task and application round persist across Worker restart')
     print('PASS profile, checklist, application notes and stage persist across a full Worker restart')
 finally:stop(p)
