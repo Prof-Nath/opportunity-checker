@@ -1,3 +1,5 @@
+import type {Opportunity} from './domain';
+import {programmeKey,sameProgramme} from './duplicates';
 import {opportunitySchema} from './validation';
 import {normalizeOpportunity} from './domain';
 /** Strict CSV parser: quoted commas/newlines and escaped quotes; no formula evaluation. */
@@ -6,7 +8,7 @@ const arrayFields=['education','nationalities','fields','skills','academicYears'
 export function validateImport(format:'json'|'csv',text:string){
  let records:unknown;try{records=format==='csv'?parseCsv(text):JSON.parse(text)}catch(e){return {records:[],errors:[{row:0,error:e instanceof Error?e.message:'Invalid import format'}]};}
  if(!Array.isArray(records)||records.length<1||records.length>50)return {records:[],errors:[{row:0,error:'Import 1–50 records per batch'}]};
- const errors:{row:number;error:string}[]=[];const accepted=[];
+ const errors:{row:number;error:string}[]=[];const accepted:Opportunity[]=[];
  for(let i=0;i<records.length;i++){
   const raw=records[i];if(!raw||typeof raw!=='object'||Array.isArray(raw)){errors.push({row:i+1,error:'Expected an opportunity object'});continue}
   const r={...raw};
@@ -17,7 +19,8 @@ export function validateImport(format:'json'|'csv',text:string){
   if(!parsed.success)errors.push({row:i+1,error:parsed.error.issues.map(v=>`${v.path.join('.')}: ${v.message}`).join('; ')});
   else accepted.push(normalizeOpportunity(parsed.data));
  }
- const signatures=accepted.filter(o=>!o.sample).map(o=>(o.provider.trim()+'|'+o.title.trim()).toLowerCase());if(new Set(signatures).size!==signatures.length)errors.push({row:0,error:'Duplicate provider/title candidates in this import'});
+ const signatures=accepted.filter(o=>!o.sample).map(o=>programmeKey(o.provider,o.title));if(new Set(signatures).size!==signatures.length)errors.push({row:0,error:'Duplicate provider/title candidates in this import'});
+ if(accepted.some((o,i)=>accepted.slice(i+1).some(other=>sameProgramme(o,other))))errors.push({row:0,error:'Duplicate or near-duplicate programme/source candidates'});
  const ids=accepted.map(o=>o.id);if(new Set(ids).size!==ids.length)errors.push({row:0,error:'Duplicate record IDs in import'});
  return {records:errors.length?[]:accepted,errors};
 }

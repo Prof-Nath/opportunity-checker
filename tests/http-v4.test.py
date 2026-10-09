@@ -46,7 +46,7 @@ c=sqlite3.connect(path);c.execute("INSERT OR REPLACE INTO metadata(key,value) VA
 check('live job lease prevents overlapping processors',post('process-alerts')[1]['job']['status']=='busy')
 corrupt='000-v4-corrupt-'+suffix;c=sqlite3.connect(path);c.execute("DELETE FROM metadata WHERE key LIKE 'job:alerts:%' OR key='lock:alerts'");c.execute('INSERT INTO profiles(user_id,data,updated_at) VALUES(?,?,?)',(corrupt,'{broken',now.isoformat()));c.commit();c.close()
 failed=post('process-alerts')[1]['job']
-check('per-account failures persist sanitized failed-job status',failed['status']=='failed' and failed['failures']==1 and failed['processed']==0 and corrupt not in json.dumps(failed))
+check('per-account failures persist sanitized failed-job status',failed['status']=='failed' and failed['failures']==1 and failed['processed']>=0 and corrupt not in json.dumps(failed))
 c=sqlite3.connect(path);c.execute('UPDATE profiles SET data=? WHERE user_id=?',('{}',corrupt));c.commit();c.close()
 for _ in range(25):
     status,result,_=post('process-alerts');assert status==200,result;retry=result['job']

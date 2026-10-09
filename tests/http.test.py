@@ -55,16 +55,16 @@ fixture=d['opportunities'][0]
 draft={**fixture,'id':'test-curation-'+suffix,'title':'Test draft fixture','published':False}
 check('normal account admin write denied',request(body={'action':'opportunity','data':draft},user=a)[0]==403)
 check('admin can create draft',request(body={'action':'opportunity','data':draft},user=admin)[0]==200)
-check('draft hidden from ordinary and anonymous catalogue',not any(o['id']==draft['id'] for o in request(user=a)[1]['opportunities']) and not any(o['id']==draft['id'] for o in request()[1]['opportunities']))
+check('draft hidden from ordinary and anonymous catalogue',not any(o['id']==draft['id'] for o in request(user=a)[1]['opportunities']) and not any(o['id']==draft['id'] for o in request(path='/api/data?dataset=sample')[1]['opportunities']))
 check('admin can inspect draft',any(o['id']==draft['id'] for o in request(path='/api/data?view=admin&sort=newest&limit=24',user=admin)[1]['opportunities']))
 draft=request(path='/api/data?view=detail&id='+draft['id'],user=admin)[1]['opportunities'][0]
 draft['published']=True
 draft['workflow']='Published'
-check('admin can publish without changing source code',request(body={'action':'opportunity','data':draft},user=admin)[0]==200 and any(o['id']==draft['id'] for o in request()[1]['opportunities']))
+check('admin can publish without changing source code',request(body={'action':'opportunity','data':draft},user=admin)[0]==200 and any(o['id']==draft['id'] for o in request(path='/api/data?dataset=sample')[1]['opportunities']))
 draft=request(path='/api/data?view=detail&id='+draft['id'],user=admin)[1]['opportunities'][0]
 draft['published']=False
 draft['workflow']='Draft'
-check('admin can unpublish',request(body={'action':'opportunity','data':draft},user=admin)[0]==200 and not any(o['id']==draft['id'] for o in request()[1]['opportunities']))
+check('admin can unpublish',request(body={'action':'opportunity','data':draft},user=admin)[0]==200 and not any(o['id']==draft['id'] for o in request(path='/api/data?dataset=sample')[1]['opportunities']))
 check('sample cannot be falsely verified',request(body={'action':'opportunity','data':{**draft,'verification':'Verified'}},user=admin)[0]==400)
 check('unsafe application link rejected',request(body={'action':'application','data':{**application,'applicationUrl':'javascript:alert(1)'}},user=a)[0]==400)
 check('unsaving persists',request(body={'action':'save','opportunityId':'demo-engineering','saved':False},user=a)[0]==200 and not request(user=a)[1]['saved'])

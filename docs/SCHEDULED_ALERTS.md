@@ -1,19 +1,33 @@
-# In-app alert operations
+# In-app alert operations — V4.5
 
-Daily at 06:00 Etc/UTC, using the linked Sites cloud task. No email/push transport or paid external provider.
+The existing linked schedule remains daily at **07:00 Africa/Lagos** (06:00 UTC). No email/push delivery or paid provider is configured.
 
-The updater calls POST /api/scheduled-alerts, then GET on the same path. One POST processes up to 25 accounts, using a two-minute database lease and a persistent UTC-day checkpoint. Continue while hasMore is true. A failed batch retains its last successful cursor for retry; completed daily runs are idempotent. Maximum 10 new alerts per account per check; demand-driven Home/Alerts checks remain enabled. Each account's preferences and permanent event dedupe keys are honored. Returned/logged operational information contains counts/status, never recipient IDs, notes, or profile data.
+## Authorization
 
-## Unattended access
+`/api/scheduled-alerts` accepts a trusted signed-in administrator, or a request-specific HMAC-SHA256 proof. Anonymous visitors without valid proof and signed-in non-admin users are rejected. Owner POST requests require the same Origin. The old `SCHEDULED_OWNER_PRIVATE` flag is removed.
 
-This Site is owner-private. A task must get the same Site through native Sites tools, confirm owner-private access is unchanged, obtain the returned platform service credential in memory, and send it ONLY to the Site's exact current_live_url, using OAI-Sites-Authorization: Bearer. Sites consumes that credential and does not manufacture a user identity. No connected sources or user-supplied recipient IDs are involved: the processor reads the Site's own database for the authorized in-app notification purpose.
+Service key: server-only secret `ALERT_SERVICE_SIGNING_KEY`. This deployment uses the native Sites owner service credential as its signing material; never put that credential in source, client bundles, task text, logs, shell arguments or files. The updater obtains it through native `get_site` in memory and sends the platform bearer header only to that Site’s exact `current_live_url`. If the platform credential rotates, update the server signing secret and republish before unattended processing; mismatches fail closed. Sharing changes require a deliberate security/access review; the current audience remains owner-private.
 
-SCHEDULED_OWNER_PRIVATE=1 explicitly enables this shared processor behind that private platform boundary. Signed-in non-admin accounts are denied; admins retain an authenticated manual batch action. Disable this flag and replace shared service authorization BEFORE making the Site public or adding non-owner viewers. Never expose the credential, persist it, forward it to source websites, or spoof identity headers.
+Sign this exact UTF-8 message, with no trailing newline:
 
-Verify POST processing and GET readback before creating a schedule. Successful schedule creation establishes saved/enabled timing, not proof of a scheduled occurrence. Operators can see latest run, processed accounts, attempts/failures and timestamps in Owner. Retained checkpoints expire after 90 days; dedupe keys do not.
+```
+opportunity-alerts-v1
+METHOD
+/api/scheduled-alerts
+UNIX_TIMESTAMP_SECONDS
+UUID_NONCE
+```
 
-## Bounds and recovery
+Headers: `x-opportunity-job-time`, `x-opportunity-job-nonce`, `x-opportunity-job-signature` (hex digest). METHOD is GET or POST. No query parameters or POST body are accepted. Timestamp age may be at most five minutes, with 30 seconds of forward clock tolerance. Each nonce is inserted atomically in D1 and consumed once, including GET. Replays return 409; retries must use a new signed request. Nonces expire after ten minutes with bounded cleanup. Valid service calls have a 120/minute budget, with a separate 300/minute pre-authentication budget. Rate-limit and private responses are no-store.
 
-A daily task should process at most 100 slices, retry failed/unavailable calls twice, and report remaining work instead of silently claiming completion. This is designed for the current small user base. Larger deployments need incremental matching cursors, better per-run query batching and a supported queue/cron trigger. Current candidate bounds: 100 related listings, 100 tracked applications, 50 recent versions, 24 recent matching candidates per account. SQL ranking is a documented coarse eligibility ordering; exact matching filters scan at most 1,000 candidates.
+## Processing and recovery
 
-No scraping or automatic source-link fetches are run. Primary-source curation is separate. Source evidence records facts and uncertainties, not a guarantee of legitimacy or selection.
+One POST processes up to 25 accounts under a two-minute D1 lease. Persistent UTC-day checkpoints retain the last successful cursor, attempt/failure counts and trigger provenance. Continue while `hasMore` is true, at most 100 slices per task. Retry failed/unavailable calls at most twice with fresh nonces; report unfinished work or busy/failed status. GET returns the latest private aggregate summary, never recipients or Passport data. POST readback must agree with GET before claiming processing success.
+
+Daily completion is idempotent. Per-account event keys suppress duplicate notifications and preserve read state, including after retention deletes an old notification. New application deadline checks use their stored round snapshots. Existing demand-driven Home/Alerts processing remains enabled. Each user’s preferences apply; sample notifications are opt-in and visibly labeled.
+
+## Evidence levels
+
+A manual invocation, simulated schedule, observed production scheduled occurrence, inserted notification and user-viewed notification are different evidence. Successful task configuration or a manual readback does not establish scheduled delivery. A hosted cloud-task execution was observed on 9 October 2026 against V4: completed checkpoint at 05:56:22.148 UTC (06:56 Lagos), zero accounts, zero failures and matching GET readback. This ran earlier than nominal 07:00. It does not establish exact-time execution, user delivery or an unattended V4.5 signed run. No email or push delivery is claimed.
+
+Current bounds: 100 related listings/applications, 50 recent versions and 24 recent matching candidates per user; at most ten new alerts per sync. Exact dynamic catalogue filters inspect at most 1,000 candidates and disclose truncation. Larger usage requires a queue/cron implementation, more granular matching cursors and lease renewal. Operational checkpoints retain 90 days; dedupe keys persist.

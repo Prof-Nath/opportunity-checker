@@ -13,7 +13,7 @@ check('pagination has bounded responses and disjoint stable pages',len(p1['oppor
 check('detail query loads one catalogue record',len(get('detail',a,'&id=demo-engineering')[1]['opportunities'])==1)
 check('invalid pagination rejected',get(extra='&page=-1')[0]==400)
 check('empty search and no-match page are honest',not get(extra='&q=no-such-opportunity-12345')[1]['opportunities'])
-check('server search category and format filters work',all(o['mode']=='Remote' for o in get(extra='&mode=Remote')[1]['opportunities']) and len(get(extra='&q=Engineering%20Futures')[1]['opportunities'])==1)
+check('server search category and format filters work',all(o['mode']=='Remote' for o in get(extra='&mode=Remote')[1]['opportunities']) and len(get(extra='&dataset=sample&q=Engineering%20Futures')[1]['opportunities'])==1)
 check('real/sample datasets separated',all(not o['sample'] for o in get(extra='&dataset=real')[1]['opportunities']) and all(o['sample'] for o in get(extra='&dataset=sample')[1]['opportunities']))
 check('server relevance pages do not duplicate',not set(o['id'] for o in get(extra='&sort=relevant&limit=3&page=1')[1]['opportunities'])&set(o['id'] for o in get(extra='&sort=relevant&limit=3&page=2')[1]['opportunities']))
 records=[{'id':'import-'+suffix+'-'+str(i),'title':'Development fixture '+str(i),'provider':'Demo test provider','category':'Scholarship','summary':'A fictional development fixture only, not a real opportunity.','sample':True,'sourceType':'Demo fixture','published':True,'verification':'Verified','documents':['CV / Resume'],'eligibilityComplete':True} for i in range(3)]

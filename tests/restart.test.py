@@ -1,6 +1,6 @@
 """Execute HTTP checks against the built Worker, restart it, and verify durable state."""
-import subprocess,os,signal,time,urllib.request,json,sqlite3,glob,uuid
-command=['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','dev','--config','dist/server/wrangler.json','--local','--persist-to','.wrangler/state','--ip','127.0.0.1','--port','8788','--inspector-port','0','--var','ADMIN_EMAILS:admin-test@sites.test']
+import subprocess,os,signal,time,urllib.request,json,sqlite3,glob,uuid,hashlib
+command=['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','dev','--config','dist/server/wrangler.json','--local','--persist-to','.wrangler/state','--ip','127.0.0.1','--port','8788','--inspector-port','0','--var','ADMIN_EMAILS:admin-test@sites.test','--var','ALERT_SERVICE_SIGNING_KEY:local-only-v45-synthetic-signing-key-123456789']
 def start():
     log=open('.sites-runtime/restart-server.log','a')
     process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
@@ -16,7 +16,12 @@ def stop(process):
 paths=[p for p in glob.glob('.wrangler/state/v3/d1/**/*.sqlite',recursive=True) if not p.endswith('metadata.sqlite')]
 assert len(paths)==1,'Expected one local application database'
 retention_id='retention-'+str(uuid.uuid4())
-c=sqlite3.connect(paths[0]);old='2000-01-01T00:00:00.000Z'
+c=sqlite3.connect(paths[0]);
+# Isolate shared local-only request budgets between repeated suites, not production or user records.
+for principal,scope in [('alert-service','admin'),('service-auth:shared','read'),('public:shared','read')]:
+    c.execute('DELETE FROM rate_limits WHERE key LIKE ?',(scope+':'+hashlib.sha256(principal.encode()).hexdigest()+':%',))
+c.execute("UPDATE profiles SET data='{}' WHERE user_id LIKE '000-v4-corrupt-%' AND data='{broken'");old='2000-01-01T00:00:00.000Z'
+c.execute("UPDATE opportunities SET published=0,data=json_set(data,'$.published',json('false'),'$.workflow','Archived'),workflow='Archived' WHERE id LIKE 'local-source-test-%' OR id LIKE 'v45-round-%'")
 c.execute('INSERT INTO profiles (user_id,data,updated_at) VALUES (?,?,?)',(retention_id,'{}',old))
 c.execute('INSERT INTO notifications (id,user_id,dedupe_key,type,title,message,created_at) VALUES (?,?,?,?,?,?,?)',(retention_id,retention_id,retention_id,'test','Development only','Retention test',old))
 c.execute('INSERT INTO notification_keys (user_id,key,created_at) VALUES (?,?,?)',(retention_id,retention_id,old))
@@ -25,7 +30,9 @@ c.execute('INSERT INTO imports (id,actor,accepted,rejected,errors,created_at) VA
 c.execute('INSERT INTO rate_limits (key,count,expires_at) VALUES (?,1,0)',(retention_id,))
 c.execute("DELETE FROM metadata WHERE key LIKE 'maintenance:%'");c.commit();c.close()
 p=start()
-try:subprocess.run(['python3','tests/http-v4.test.py'],check=True)
+try:
+    subprocess.run(['python3','tests/http-v45.test.py'],check=True)
+    subprocess.run(['python3','tests/scale.test.py'],check=True)
 finally:stop(p)
 c=sqlite3.connect(paths[0])
 for table,column in [('notifications','id'),('audits','id'),('imports','id'),('rate_limits','key')]:
@@ -50,5 +57,12 @@ try:
     with urllib.request.urlopen(job_req,timeout=10) as r:job=json.loads(r.read())
     assert job['job']['status']=='completed','Job checkpoint lost after restart'
     print('PASS daily job completion persists across Worker restart')
+    state45=json.load(open('.sites-runtime/v45-restart-state.json'))
+    req45=urllib.request.Request('http://127.0.0.1:8788/api/data?view=tracker',headers={'oai-authenticated-user-id':state45['user'][0],'oai-authenticated-user-email':state45['user'][1]})
+    with urllib.request.urlopen(req45,timeout=10) as r:workspace45=json.load(r)
+    assert next(a for a in workspace45['applications'] if a['opportunityId']==state45['opportunityId'])['roundSnapshot']['id']==state45['roundId'],'Recorded application round lost on restart'
+    c=sqlite3.connect(paths[0]);assert c.execute('SELECT 1 FROM metadata WHERE key=?',('service-nonce:'+state45['nonce'],)).fetchone(),'Replay protection lost after restart';c.close()
+    print('PASS application round and service replay nonce survive Worker restart')
+
     print('PASS profile, checklist, application notes and stage persist across a full Worker restart')
 finally:stop(p)
