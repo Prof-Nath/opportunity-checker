@@ -43,6 +43,9 @@ if p.get('mode')=='acceptance':
     filtered=call('/api/data?audience=Nigeria&category=Internship');check('Nigeria and internship filters combine',len(filtered['opportunities'])==1 and filtered['opportunities'][0]['id']=='real-au-internship-2026')
     check('owner workspace protected without user identity',probe('/api/data?view=admin')[0]==403)
     check('Passport writes protected without user identity',probe('/api/data','POST',body=b'{"action":"profile","data":{}}')[0]==401)
+    check('private preparation rejects service access without learner identity',probe('/api/prepare?opportunityId=real-commonwealth-masters-2027')[0]==401)
+    check('private Passport Plus rejects service access without learner identity',probe('/api/prepare?view=passport')[0]==401)
+    check('private preparation writes reject service identity',probe('/api/prepare','POST',body=b'{"action":"start","opportunityId":"real-commonwealth-masters-2027","expectedRevision":""}')[0]==401)
     check('public landing renders HTTP successfully',probe('/')[0]==200)
     print(json.dumps({'checksPassed':len(passed),'checks':passed,'realCount':len(ids),'realRecords':[{'id':o['id'],'title':o['title'],'sourceUrl':o['sourceUrl'],'checkedAt':o['checkedAt'],'category':o['category']} for o in data['opportunities']],'fictionalCount':len(samples['opportunities']),'manualProcessor':write[1]['job'],'readbackMatches':True,'actualScheduledOccurrenceObserved':False,'browserAcceptancePerformed':False}))
 elif p.get('mode')=='read':
