@@ -6,12 +6,15 @@ print('Ready for hidden service verification JSON',flush=True)
 p=json.loads(sys.stdin.readline());base=p['url'].rstrip('/');token=p['token']
 assert base.startswith('https://') and base.endswith('.chatgpt.site')
 headers={'OAI-Sites-Authorization':'Bearer '+token}
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args):return None
+opener=urllib.request.build_opener(NoRedirect)
 def call(path,method='GET'):
     job_headers=dict(headers)
     if path=='/api/scheduled-alerts':
         timestamp=str(int(time.time()));nonce=str(uuid.uuid4());message='\n'.join(['opportunity-alerts-v1',method,path,timestamp,nonce]);signature=hmac.new(token.encode(),message.encode(),hashlib.sha256).hexdigest();job_headers.update({'x-opportunity-job-time':timestamp,'x-opportunity-job-nonce':nonce,'x-opportunity-job-signature':signature})
     req=urllib.request.Request(base+path,headers=job_headers,method=method)
-    with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
+    with opener.open(req,timeout=30) as r:return json.load(r)
 if p.get('mode')=='acceptance':
     passed=[]
     def probe(path,method='GET',proof=False,nonce=None,timestamp=None,key=None,body=None):
@@ -20,7 +23,7 @@ if p.get('mode')=='acceptance':
             ts=timestamp or str(int(time.time()));n=nonce or str(uuid.uuid4());message='\n'.join(['opportunity-alerts-v1',method,path,ts,n]);hs.update({'x-opportunity-job-time':ts,'x-opportunity-job-nonce':n,'x-opportunity-job-signature':hmac.new((key or token).encode(),message.encode(),hashlib.sha256).hexdigest()})
         req=urllib.request.Request(base+path,headers=hs,method=method,data=body)
         try:
-            with urllib.request.urlopen(req,timeout=30) as r:content=r.read();return r.status,json.loads(content) if r.headers.get('Content-Type','').startswith('application/json') else content.decode(),dict(r.headers)
+            with opener.open(req,timeout=30) as r:content=r.read();return r.status,json.loads(content) if r.headers.get('Content-Type','').startswith('application/json') else content.decode(),dict(r.headers)
         except urllib.error.HTTPError as e:return e.code,json.load(e),dict(e.headers)
     def check(name,condition):assert condition,name;passed.append(name)
     check('unsigned processor denied',probe('/api/scheduled-alerts')[0]==403)
