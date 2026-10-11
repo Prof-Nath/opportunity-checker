@@ -35,6 +35,7 @@ try:
     subprocess.run(['python3','tests/http-v5.test.py'],check=True)
     subprocess.run(['python3','tests/http-v6.test.py'],check=True)
     subprocess.run(['python3','tests/http-v7.test.py'],check=True)
+    subprocess.run(['python3','tests/http-v8.test.py'],check=True)
     subprocess.run(['python3','tests/scale.test.py'],check=True)
 finally:stop(p)
 c=sqlite3.connect(paths[0])
