@@ -19,6 +19,8 @@ _,historical=get('/api/data?view=discover&dataset=real&status=Historical%20round
 check('historical filter includes old MTN round',any(o['id']=='real-mtn-stem-scholarship-2026' for o in historical['opportunities']))
 _,open_now=get('/api/data?view=discover&dataset=real&status=Open&limit=24')
 check('historical MTN never appears as currently open',all(o['id']!='real-mtn-stem-scholarship-2026' for o in open_now['opportunities']))
+_,accepting=get('/api/data?view=discover&dataset=real&status=Accepting%20applications&limit=24')
+check('accepting shortcut includes open, closing and rolling only',all(o['id']!='real-mtn-stem-scholarship-2026' for o in accepting['opportunities']) and len(accepting['opportunities'])>=len(open_now['opportunities']))
 _,detail=get('/api/data?view=detail&id=real-mtn-stem-scholarship-2026')
 o=detail['opportunities'][0]
 check('closed official form has no live apply action or invented deadline',not o['applyUrl'] and not o['deadline'] and not o['deadlineDate'] and len(o['sourceEvidence'])==2)
