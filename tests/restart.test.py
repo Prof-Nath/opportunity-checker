@@ -33,6 +33,7 @@ p=start()
 try:
     subprocess.run(['python3','tests/http-v45.test.py'],check=True)
     subprocess.run(['python3','tests/http-v5.test.py'],check=True)
+    subprocess.run(['python3','tests/http-v6.test.py'],check=True)
     subprocess.run(['python3','tests/scale.test.py'],check=True)
 finally:stop(p)
 c=sqlite3.connect(paths[0])
@@ -73,5 +74,12 @@ try:
     assert workspace5['application']['preparation']['tasks'][0]==state5['task'],'Task lost on restart'
     assert workspace5['application']['roundSnapshot']['id']==state5['round'],'V5 round lost on restart'
     print('PASS Passport Plus, draft/history, readiness/task and application round persist across Worker restart')
+    state6=json.load(open('.sites-runtime/v6-restart-state.json'))
+    req6=urllib.request.Request('http://127.0.0.1:8788/api/data?view=tracker',headers={'oai-authenticated-user-id':state6['user'][0],'oai-authenticated-user-email':state6['user'][1]})
+    with urllib.request.urlopen(req6,timeout=10) as r:workspace6=json.load(r)
+    app6=next(a for a in workspace6['applications'] if a['opportunityId']==state6['opportunityId'])
+    assert app6['activity']==state6['activity'] and app6['notes']==state6['notes'] and app6['stage']==state6['stage'] and app6['followUpDate']==state6['followUpDate'] and app6['roundSnapshot']['id']==state6['roundId'],'V6 command history or application state lost after restart'
+    assert app6['preparationBrief']['overdueTasks'],'V6 preparation due state lost after restart'
+    print('PASS V6 stage, private history, follow-up and overdue tasks survive Worker restart')
     print('PASS profile, checklist, application notes and stage persist across a full Worker restart')
 finally:stop(p)

@@ -7,6 +7,7 @@ export const brand = {
 };
 export const features = { ai: false, payments: false, documentUploads: false, ecosystem: false, push: false };
 export const categories = ['Scholarship','Bursary','Grant','Internship','SIWES / Industrial training','Graduate program','Traineeship','Fellowship','Research','Exchange','Bootcamp','Certification','Competition','Hackathon','Conference','Startup grant','Accelerator / Incubator','Volunteer','Youth / Leadership','Other'];
-export const stages = ['Saved','Interested','Preparing','Ready to Apply','Applied','Interview/Next Stage','Offer/Award','Rejected','Withdrawn'];
+// Keep historical V0–V5 values readable and selectable; new stages are additive.
+export const stages = ['Saved','Interested','Preparing','Ready to Apply','Applied','Interview/Next Stage','Offer/Award','Rejected','Withdrawn','Submitted','Under review','Interview / assessment','Offer received','Closed / expired'];
 export const educationLevels = ['Undergraduate','Graduate','Postgraduate','Secondary school','Other'];
 export const operations = { pageSize: 12, maxPageSize: 24, notificationDays: 90, auditDays: 365, importLogDays: 90, rateWindowSeconds: 60, readLimit: 120, writeLimit: 60, adminLimit: 30, importLimit: 10 };

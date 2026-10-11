@@ -1,11 +1,14 @@
 import {applicationWindow,roundWindow} from './rounds';
 import {deadlineState,matchOpportunity} from './domain';
+import {applicationPriority} from './application-command';
 import type {Opportunity,Profile,Application} from './domain';
 export const passportFields=[['education','education level'],['field','discipline'],['country','country of residence'],['nationality','nationality'],['skills','skills']] as const;
 export function passportProgress(p:Profile|null){const missing=passportFields.filter(([key])=>!p?.[key]?.trim());return {ready:passportFields.length-missing.length,total:passportFields.length,missing};}
 export type NextAction={title:string;detail:string;label:string;url:string;kind:'deadline'|'passport'|'prepare'|'review'|'discover';sample:boolean};
 export function nextBestAction(p:Profile|null,opportunities:Opportunity[],applications:Application[],now=new Date()):NextAction{
- const active=applications.filter(a=>!['Applied','Interview/Next Stage','Offer/Award','Rejected','Withdrawn'].includes(a.stage));
+ const active=applications.filter(a=>!['Applied','Submitted','Under review','Interview/Next Stage','Interview / assessment','Offer/Award','Offer received','Rejected','Withdrawn','Closed / expired'].includes(a.stage));
+ const followUp=applications.map(a=>({a,priority:applicationPriority(a,opportunities.find(o=>o.id===a.opportunityId),now,p?.timezone)})).find(v=>v.priority.followUpDue||v.priority.overdue.length);
+ if(followUp){const {a,priority}=followUp;return {kind:'prepare',title:priority.overdue.length?`Review ${priority.overdue[0].label}`:'Follow up on your application',detail:`${opportunities.find(o=>o.id===a.opportunityId)?.title||'Tracked application'} · ${priority.overdue.length?`Target date ${priority.overdue[0].targetDate}`:`Follow-up ${a.followUpDate}`}`,label:'Open application',url:'/tracker',sample:!!opportunities.find(o=>o.id===a.opportunityId)?.sample};}
  const windows=opportunities.map(o=>roundWindow(applicationWindow(o,active.find(a=>a.opportunityId===o.id))));const closing=windows.filter(o=>!o.sample&&active.some(a=>a.opportunityId===o.id)&&deadlineState(o,now).label==='Closing soon').sort((a,b)=>Date.parse(a.deadline||a.deadlineDate||'')-Date.parse(b.deadline||b.deadlineDate||''))[0];
  if(closing){const d=deadlineState(closing,now);return {kind:'deadline',title:'Review your approaching deadline',detail:`${closing.title} · ${d.days!=null?`${d.days} days left`:`Deadline date ${closing.deadlineDate}; confirm the cutoff`}`,label:'Continue preparation',url:'/tracker',sample:false};}
  const gaps=passportGaps(p,opportunities);if(gaps.length&&p)return {kind:'passport',title:`Confirm your ${gaps[0].label}`,detail:`This missing fact affects ${gaps[0].count} of the opportunities currently available here. Completing it reduces uncertainty; it does not guarantee an award.`,label:'Improve my passport',url:'/passport',sample:false};
