@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fixtures} from '../lib/fixtures';
-import {deadlineState,matchOpportunity,isAdmin,safeUrl} from '../lib/domain';
+import {deadlineState,matchOpportunity,isAdmin,safeUrl,sourceReviewLabel} from '../lib/domain';
 import {opportunitySchema,profileSchema,applicationSchema} from '../lib/validation';
 const now=new Date('2026-10-07T22:00:00Z');const engineering=fixtures[0];
 const profile={education:'Undergraduate',nationality:'Nigeria',field:'Engineering',academicYear:'300',skills:'Python'};
@@ -15,6 +15,16 @@ test('admin defaults to deny and compares exact normalized identities',()=>{asse
 test('reject fake source trust, non-https links, malformed dates and invalid windows',()=>{assert.equal(opportunitySchema.safeParse({...engineering,verification:'Verified'}).success,false);assert.equal(opportunitySchema.safeParse({...engineering,sample:false,sourceUrl:'javascript:alert(1)'}).success,false);assert.equal(opportunitySchema.safeParse({...engineering,deadline:'tomorrow'}).success,false);assert.equal(opportunitySchema.safeParse({...engineering,opens:'2027-01-01T00:00:00Z'}).success,false);assert.equal(safeUrl('https://user:pass@example.com'),false)});
 test('profile rejects extra fields and oversized input; tracker validates stages and URLs',()=>{assert.equal(profileSchema.safeParse({userId:'other'}).success,false);assert.equal(profileSchema.safeParse({name:'x'.repeat(301)}).success,false);assert.equal(applicationSchema.safeParse({opportunityId:'x',stage:'fake',notes:'',checklist:[],importantDate:'',applicationUrl:''}).success,false)});
 test('recorded provenance permits real official-source status',()=>assert.equal(opportunitySchema.safeParse({...engineering,sample:false,sourceType:'University',sourceUrl:'https://example.edu/program',verification:'Official source',checkedAt:'2026-10-07T00:00:00Z',verificationNote:'Official program page checked',reviewConfirmed:true}).success,true));
+test('trust labels require recorded evidence and a current review without hiding concerns',()=>{
+ const real={...engineering,sample:false,verification:'Verified' as const,checkedAt:now.toISOString(),reviewConfirmed:true,sourceEvidence:[{url:'https://example.org/program',checkedAt:now.toISOString(),summary:'Official page inspected',fields:['eligibility']}]};
+ assert.equal(sourceReviewLabel(real,now),'Verified');
+ assert.equal(sourceReviewLabel({...real,sourceEvidence:[]},now),'Needs review');
+ assert.equal(sourceReviewLabel({...real,reviewConfirmed:false},now),'Needs review');
+ assert.equal(sourceReviewLabel({...real,checkedAt:null},now),'Needs review');
+ assert.equal(sourceReviewLabel({...real,checkedAt:'2026-08-01T00:00:00Z'},now),'Needs recheck');
+ assert.equal(sourceReviewLabel({...real,verification:'Potential issue'},now),'Potential issue');
+ assert.equal(sourceReviewLabel(engineering,now),'Fictional sample');
+});
 
 test('real published listings require provenance and cannot hide demo sources',()=>{assert.equal(opportunitySchema.safeParse({...engineering,sample:false,sourceType:'Manual review'}).success,false);assert.equal(opportunitySchema.safeParse({...engineering,sample:false,sourceUrl:'https://example.edu/program'}).success,false)});
 import {readinessChecklist,trustSignals,meaningfulChanges,normalizeOpportunity} from '../lib/domain';

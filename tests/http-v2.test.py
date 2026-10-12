@@ -1,5 +1,5 @@
 """V0 regression + Milestone 2 HTTP integration. Synthetic identities only on local Worker."""
-import runpy,json,uuid,datetime
+import runpy,json,uuid,datetime,time
 base=runpy.run_path('tests/http.test.py')
 request,check=base['request'],base['check']
 suffix=str(uuid.uuid4());admin=('v2-admin-'+suffix,'admin-test@sites.test');a=('v2-a-'+suffix,'learner-v2@sites.test');b=('v2-b-'+suffix,'other-v2@sites.test')
@@ -75,13 +75,18 @@ response=post('profile',limited,data={});check('rate-limit response includes ret
 
 # Independent read/admin/import budgets; invalid writes still consume abuse budget.
 for scope,limit in [('read',120),('admin',30),('import',10)]:
-    actor=('rate-'+scope+'-'+suffix,'admin-test@sites.test')
-    statuses=[]
-    for _ in range(limit+1):
-        if scope=='read':response=get('passport',actor)
-        elif scope=='admin':response=post('opportunity',actor,data={})
-        else:response=post('import',actor,format='json',content='[]',preview=True)
-        statuses.append(response[0])
+    # A fixed-window budget must be tested within one wall-clock minute. A
+    # boundary crossing otherwise yields a false failure even when limits work.
+    for attempt in range(3):
+        actor=('rate-'+scope+'-'+suffix+'-'+str(attempt),'admin-test@sites.test')
+        start_window=int(time.time()//60);statuses=[]
+        for _ in range(limit+1):
+            if scope=='read':response=get('passport',actor)
+            elif scope=='admin':response=post('opportunity',actor,data={})
+            else:response=post('import',actor,format='json',content='[]',preview=True)
+            statuses.append(response[0])
+        if int(time.time()//60)==start_window:break
+    assert int(time.time()//60)==start_window,scope+' rate test crossed three fixed windows'
     normal=400 if scope=='admin' else 200
     check(scope+' rate budget enforced independently',statuses[:limit]==[normal]*limit and statuses[-1]==429)
 

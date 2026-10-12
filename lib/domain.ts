@@ -95,4 +95,15 @@ export function isAdmin(email:string, allowlist:string|undefined){return !!allow
 export function safeUrl(value:string){if(!value)return true;try{const u=new URL(value),host=u.hostname.toLowerCase();return u.protocol==='https:'&&!u.username&&!u.password&&host.includes('.')&&!host.endsWith('.local')&&!host.endsWith('.internal')&&host!=='localhost'&&!/^\d+\.\d+\.\d+\.\d+$/.test(host)&&!host.includes(':')&&!u.hash;}catch{return false;}}
 export function preferenceAlignment(o:Opportunity,p:Profile|null){const result:string[]=[];if(p?.funding&&p.funding!=='Any funding')result.push(o.funding===p.funding?`${o.funding} matches your funding preference`:`Funding preference: ${p.funding}; this listing: ${o.funding||'Not specified'}`);if(p?.mode&&p.mode!=='Any')result.push(o.mode===p.mode?`${o.mode} matches your format preference`:`Format preference: ${p.mode}; this listing: ${o.mode}`);if(p?.categories?.includes(o.category))result.push(`${o.category} is in your interests`);return result;}
 
-export function sourceReviewLabel(o:Opportunity,now=new Date()){if(o.sample)return 'Fictional sample';if(o.reviewState==='Rejected')return 'Rejected review';if(o.reviewState==='Awaiting verification')return 'Awaiting verification';if(o.reviewState==='Needs recheck'||(o.checkedAt&&now.getTime()-Date.parse(o.checkedAt)>30*86400000))return 'Needs recheck';return o.verification;}
+export function sourceReviewLabel(o:Opportunity,now=new Date()){
+ if(o.sample)return 'Fictional sample';
+ if(o.reviewState==='Rejected')return 'Rejected review';
+ if(o.reviewState==='Awaiting verification')return 'Awaiting verification';
+ if(o.reviewState==='Needs recheck')return 'Needs recheck';
+ if(o.verification==='Potential issue')return 'Potential issue';
+ // A stored curator label alone is not current review evidence. Keep older records
+ // visible, but do not present them as freshly checked when evidence is absent.
+ if(!o.checkedAt||!Number.isFinite(Date.parse(o.checkedAt))||!o.reviewConfirmed||!o.sourceEvidence?.length)return 'Needs review';
+ if(now.getTime()-Date.parse(o.checkedAt)>30*86400000)return 'Needs recheck';
+ return o.verification;
+}
