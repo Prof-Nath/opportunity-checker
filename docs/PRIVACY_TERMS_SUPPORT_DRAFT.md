@@ -1,0 +1,35 @@
+# Owner review drafts: privacy, terms and support
+
+Prepared 12 October 2026 for internal review only. **Not published, adopted, or legal advice.** The owner must supply the controller's legal identity, contact channel, jurisdictional advice, actual processor/hosting disclosures and effective dates before publication. Do not put placeholders on a public page.
+
+## Privacy notice draft
+
+**Who runs the service.** Opportunity Checker is a working product name under The Blues. Insert the verified operating legal entity, postal address and privacy contact before use.
+
+**Information you choose to provide.** A signed-in account may store identity supplied through its sign-in provider, optional Opportunity Passport and Passport Plus fields, bookmarks, searches, application stages, notes, tasks, drafts, document-readiness metadata and alert preferences. The product does not currently store uploaded application documents or submit applications to opportunity providers.
+
+**Why it is used.** The service uses profile fields to explain published eligibility rules and preferences, saved data to resume private work, and notification preferences to create relevant in-app alerts. Matching is a rule-based aid, not an admissions decision or guarantee. Owner audit and source evidence support catalogue integrity and abuse prevention. Establish and document the actual legal bases for each purpose before publishing this notice.
+
+**Visibility and sharing.** Private application content is intended to be available only to its account and authorized service operations. Opening an official provider link transfers the user to that provider under its own terms. Optional NathLab referral links do not connect accounts or send Passport content. Confirm actual hosting, identity and analytics processors and any cross-border transfers before publication.
+
+**Retention and controls.** Users can edit their profile, applications and preferences in the current interface; documented retention settings cover certain notifications and operational records. Verify actual account deletion, export process, backup retention, request handling and applicable legal obligations before promising a deletion interval. Provide an accessible route for access, correction, deletion and objection requests after owner review.
+
+**Security.** The application uses server-side account scoping and owner authorization. No internet service is perfectly secure. Do not claim encryption, independent verification, certifications or backups without measured evidence. State a real incident-contact process after it is established.
+
+**Children and sensitive data.** Do not ask users to enter sensitive identity or financial details into free-text fields. Decide and publish an appropriate age policy after legal/product review. A document readiness record is self-reported metadata, not uploaded or externally verified evidence.
+
+## Terms draft
+
+Opportunity Checker helps people discover source-reviewed opportunities, assess their own fit, prepare materials and manually track applications. Listings, eligibility explanations and alerts may be incomplete or change; users must check the official provider's current instructions, deadlines and application destination. A source link or review timestamp does not guarantee legitimacy, availability, admission, funding or employment.
+
+Saving a listing, preparing a draft and opening an external link do not submit an application. Users control what they send to providers and must provide truthful information. The service must not be used to impersonate others, abuse the catalogue or access another person's account. The owner may correct, unpublish or archive inaccurate listings while preserving private historical application context as supported by the product.
+
+Fictional demonstrations are labeled and cannot receive real applications. NathLab is a separate product with separate accounts and terms. No paid service, email/push delivery, document upload or automatic external submission is offered in this draft. Before publication, obtain legal review of governing law, dispute process, liability, account suspension, content license, acceptable use, data protection and change notice clauses.
+
+## Support and corrections draft
+
+- **Getting started:** Sign in, add only useful Passport fields, browse real listings by default, and review source evidence and unknown requirements before applying.
+- **Preparation:** Save an opportunity, start a private preparation workspace, mark source-specific tasks manually and save drafts. Uploads are unavailable. Open the official provider site to apply, then update the tracker yourself; opening the link does not mark submission.
+- **Corrections:** Provide the opportunity URL/ID, official source link and a concise description of the suspected error. Never include passwords, transcripts, identity documents or full application drafts in a report. Route the report to a verified owner-controlled support channel once configured; no support address is specified in this draft.
+- **Account and privacy help:** Provide an owner-reviewed request route for data access, correction, export and deletion. Do not promise an automated process before it exists and is tested.
+- **Service incidents:** Display a clear retry path for transient errors and a verified support channel for persistent failures. Do not ask users to paste private notes or credentials into public messages.

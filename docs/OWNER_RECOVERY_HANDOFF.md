@@ -2,6 +2,8 @@
 
 Updated 12 October 2026. This is an operational checkpoint, not a public-launch certificate. The product name and Waypoint mark remain provisional.
 
+**Latest source-only continuation:** See [`SAFE_CONTINUATION_2026-10-12.md`](./SAFE_CONTINUATION_2026-10-12.md) for the verified version 14 starting state, current Sites export blocker, proposed official-source review and test checkpoint. [`PRIVACY_TERMS_SUPPORT_DRAFT.md`](./PRIVACY_TERMS_SUPPORT_DRAFT.md) is an unpublished owner review draft. The version 13 notes below are retained as history; they are not the current deployment claim. No production D1 backup or isolated restore has been verified.
+
 ## Identity and safe starting point
 
 - Existing Sites project: `appgprj_6ac6c37b20d88191a5834c5567550f33`; production URL: `https://opportunity-checker.prof-nath.chatgpt.site`.
