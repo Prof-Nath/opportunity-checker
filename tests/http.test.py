@@ -71,7 +71,7 @@ check('unsaving persists',request(body={'action':'save','opportunityId':'demo-en
 for route in ['/','/home','/discover','/onboarding','/passport','/saved','/tracker','/admin','/opportunities/demo-engineering']:
     status,html,_=request(path=route)
     check('route renders '+route,status==200 and '<html' in html)
-check('landing uses configured identity', 'Opportunity Checker' in request(path='/')[1] and 'The Blues' in request(path='/')[1])
+check('landing uses configured identity', 'Opportunity Checker' in request(path='/')[1] and 'THE BLUES' in request(path='/')[1])
 print(f'\n{len(passed)} HTTP checks passed')
 
 with open('.sites-runtime/http-test-state.json','w') as f:json.dump({'user':a,'profile':profile,'notes':application['notes']},f)

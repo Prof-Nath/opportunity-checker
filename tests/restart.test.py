@@ -9,9 +9,13 @@ def start():
         except Exception:time.sleep(.3)
     stop(process);raise RuntimeError('Local worker failed to start')
 def stop(process):
+    # Workerd persists local D1 changes asynchronously; let recent responses
+    # settle before terminating the whole process group for restart assertions.
+    time.sleep(1)
     os.killpg(process.pid,signal.SIGTERM)
     try:process.wait(timeout=10)
     except subprocess.TimeoutExpired:os.killpg(process.pid,signal.SIGKILL)
+    time.sleep(.3)
 # Seed expired operational rows locally; prove cleanup never expires private records.
 paths=[p for p in glob.glob('.wrangler/state/v3/d1/**/*.sqlite',recursive=True) if not p.endswith('metadata.sqlite')]
 assert len(paths)==1,'Expected one local application database'
@@ -29,6 +33,9 @@ c.execute('INSERT INTO audits (id,actor,action,target,created_at) VALUES (?,?,?,
 c.execute('INSERT INTO imports (id,actor,accepted,rejected,errors,created_at) VALUES (?,?,0,0,?,?)',(retention_id,retention_id,'[]',old))
 c.execute('INSERT INTO rate_limits (key,count,expires_at) VALUES (?,1,0)',(retention_id,))
 c.execute("DELETE FROM metadata WHERE key LIKE 'maintenance:%'");c.commit();c.close()
+# Scale testing writes directly to SQLite while the local Worker is live.
+# Run it separately on a disposable database; the persistence suite must not
+# expose private test records to concurrent direct SQLite writes.
 p=start()
 try:
     subprocess.run(['python3','tests/http-v45.test.py'],check=True)
@@ -37,7 +44,6 @@ try:
     subprocess.run(['python3','tests/http-v7.test.py'],check=True)
     subprocess.run(['python3','tests/http-v8.test.py'],check=True)
     subprocess.run(['python3','tests/http-v81.test.py'],check=True)
-    subprocess.run(['python3','tests/scale.test.py'],check=True)
 finally:stop(p)
 c=sqlite3.connect(paths[0])
 for table,column in [('notifications','id'),('audits','id'),('imports','id'),('rate_limits','key')]:
