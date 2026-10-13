@@ -1,8 +1,8 @@
-/** Replaceable product identity. Domain and contact values deliberately remain unset. */
+/** Replaceable product identity and owner-approved public contact channels. */
 export const brand = {
   name: 'Opportunity Checker', parent: 'The Blues', monogram: 'oc',
   description: 'Find opportunities that fit you. Understand eligibility, prepare with confidence, and track your next step.',
-  domain: '', contactEmail: '',
+  domain: '', contactEmail: 'thebluesinternational@gmail.com', supportEmail: 'thebluessupport@gmail.com',
   logo: '/brand/waypoint.svg', logoDark: '/brand/waypoint-dark.svg', favicon: '/brand/waypoint.svg',
   logoConcepts: [{name:'Waypoint',light:'/brand/waypoint.svg',dark:'/brand/waypoint-dark.svg'},{name:'Horizon',light:'/brand/horizon.svg',dark:'/brand/horizon-dark.svg'},{name:'Confluence',light:'/brand/confluence.svg',dark:'/brand/confluence-dark.svg'}],
   colors: { primary: '#2459d6', ink: '#12213b', accent: '#d9f285' },

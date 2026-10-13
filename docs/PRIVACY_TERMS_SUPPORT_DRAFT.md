@@ -4,7 +4,7 @@ Prepared 12 October 2026 for internal review only. **Not published, adopted, or 
 
 ## Privacy notice draft
 
-**Who runs the service.** Opportunity Checker is a working product name under The Blues. Insert the verified operating legal entity, postal address and privacy contact before use.
+**Who runs the service.** Opportunity Checker is a working product name under The Blues. General contact: thebluesinternational@gmail.com; support and correction requests: thebluessupport@gmail.com. Insert the verified operating legal entity, postal address and legally appropriate privacy contact before use. These addresses are owner-supplied; actual inbox receipt and response workflow have not been acceptance-tested.
 
 **Information you choose to provide.** A signed-in account may store identity supplied through its sign-in provider, optional Opportunity Passport and Passport Plus fields, bookmarks, searches, application stages, notes, tasks, drafts, document-readiness metadata and alert preferences. The product does not currently store uploaded application documents or submit applications to opportunity providers.
 
@@ -30,6 +30,6 @@ Fictional demonstrations are labeled and cannot receive real applications. NathL
 
 - **Getting started:** Sign in, add only useful Passport fields, browse real listings by default, and review source evidence and unknown requirements before applying.
 - **Preparation:** Save an opportunity, start a private preparation workspace, mark source-specific tasks manually and save drafts. Uploads are unavailable. Open the official provider site to apply, then update the tracker yourself; opening the link does not mark submission.
-- **Corrections:** Provide the opportunity URL/ID, official source link and a concise description of the suspected error. Never include passwords, transcripts, identity documents or full application drafts in a report. Route the report to a verified owner-controlled support channel once configured; no support address is specified in this draft.
+- **Corrections:** Email thebluessupport@gmail.com with the opportunity URL/ID, official source link and a concise description of the suspected error. Never include passwords, transcripts, identity documents or full application drafts. Verify inbox ownership and response workflow before public beta.
 - **Account and privacy help:** Provide an owner-reviewed request route for data access, correction, export and deletion. Do not promise an automated process before it exists and is tested.
 - **Service incidents:** Display a clear retry path for transient errors and a verified support channel for persistent failures. Do not ask users to paste private notes or credentials into public messages.

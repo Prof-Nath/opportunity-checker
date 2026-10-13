@@ -1,0 +1,18 @@
+# Production D1 recovery gate · owner/operator runbook
+
+Prepared 13 October 2026. This is a procedure, **not evidence of an existing backup**. Do not run a restore against production. The current Site is owner-private, application version 14, with a Cloudflare D1 `DB` binding and 13 user tables visible through the bounded Sites overview. The Sites tools available to this development session cannot export, enumerate Time Travel bookmarks, or restore D1.
+
+## Access and identity
+
+1. The Sites hosting operator must identify the actual Cloudflare account ID, production D1 database ID/name and storage version behind project `appgprj_6ac6c37b20d88191a5834c5567550f33` binding `DB`. The generated local Wrangler ID and local `.wrangler/state` are not production.
+2. Grant an operator access through the host's secure credential mechanism, not chat, a public URL or this repository. Scope production access to database info/Time Travel read and full export; scope create/import/write permission to a **different private disposable D1 database**. The operator must confirm the Cloudflare token permissions accepted by the actual export API and the account's Workers Free/Paid retention tier.
+3. Record `wrangler d1 info <actual-database-name>` version (`production` supports Time Travel; legacy `alpha` uses legacy backup), and `wrangler d1 time-travel info <actual-database-name>` current bookmark and timestamp. Test a past timestamp within the plan's retention window with the read-only `time-travel info --timestamp=...` command. Time Travel is automatic on eligible D1, but its availability for this particular database remains unverified until these calls succeed. Cloudflare documents seven days for Workers Free and thirty days for Workers Paid.
+
+## Restricted export and isolated restore
+
+1. Agree a low-traffic window: Cloudflare states a running D1 export blocks other database requests. With the real target and authorized session, use `wrangler d1 export <actual-database-name> --remote --output=<restricted-path>/opportunity-checker-YYYYMMDDTHHMMSSZ.sql`. Never use `--no-data` for a recovery backup. Do not post the file or its contents to chat or source control.
+2. Restrict and encrypt owner-accessible storage, record UTC export start/end, source account/database ID, file size, SHA-256, storage location, access owners and retention/deletion policy. Verify schema and all user-table coverage without printing personal data. A source checkout, paged row viewer, empty schema export or Git commit is not a database backup.
+3. Create a new, isolated, private disposable D1 database **with a different ID**, and import the SQL export into that database only. Cloudflare documents `wrangler d1 execute <test-database> --remote --file=<export.sql>`. Verify all 13 expected application tables, schema/migration state, aggregate per-table counts and representative ownership relations without displaying private values. Record command results and discrepancies. Protect and delete the disposable copy according to the approved retention policy, never the production database.
+4. Keep a documented owner-accessible recovery path for a future incident. A production Time Travel `restore` overwrites that database in place and cancels in-flight queries; it is not the isolated restore test. Obtain incident-specific owner authorization before any production restore.
+
+Cloudflare references: [Time Travel and backups](https://developers.cloudflare.com/d1/reference/time-travel/) and [Import and export](https://developers.cloudflare.com/d1/best-practices/import-export-data/). **Current status:** no verified export, bookmark, timestamp, coverage, retention tier or isolated restoration for this Site.

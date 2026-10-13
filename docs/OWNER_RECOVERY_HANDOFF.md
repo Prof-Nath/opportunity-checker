@@ -4,6 +4,8 @@ Updated 12 October 2026. This is an operational checkpoint, not a public-launch 
 
 **Latest source-only continuation:** See [`SAFE_CONTINUATION_2026-10-12.md`](./SAFE_CONTINUATION_2026-10-12.md) for the verified version 14 starting state, current Sites export blocker, proposed official-source review and test checkpoint. [`PRIVACY_TERMS_SUPPORT_DRAFT.md`](./PRIVACY_TERMS_SUPPORT_DRAFT.md) is an unpublished owner review draft. The version 13 notes below are retained as history; they are not the current deployment claim. No production D1 backup or isolated restore has been verified.
 
+**13 October 2026 launch-sprint checkpoint:** The existing Site remains active, owner-private and at deployed version 14. The Sites source repository contained commit `95813a553fd4a4c5841a55dc1aa56c299e0a909f` at the start. See [`../FEATURE_ROADMAP.md`](../FEATURE_ROADMAP.md), [`D1_BACKUP_RUNBOOK.md`](./D1_BACKUP_RUNBOOK.md), and [`SOURCE_GITHUB_MIRROR.md`](./SOURCE_GITHUB_MIRROR.md). Public general/support email values are centralized in source for a future approved deployment; the private founder/admin email is not in browser code and the live Site was not changed. The Privacy/Terms draft remains unpublished. The GitHub mirror and production D1 backup/isolated restore remain unverified. This source checkpoint passed TypeScript, 11 unit test files, lint with 18 existing warnings and zero errors, and production build; it did not run signed-in production, OAuth, physical-device or D1 restore acceptance.
+
 ## Identity and safe starting point
 
 - Existing Sites project: `appgprj_6ac6c37b20d88191a5834c5567550f33`; production URL: `https://opportunity-checker.prof-nath.chatgpt.site`.
