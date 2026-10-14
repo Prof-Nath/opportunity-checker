@@ -1,7 +1,7 @@
+'use client';
 import {applicationWindow} from '@/lib/rounds';
 import {applicationPriority} from '@/lib/application-command';
 import {ApplicationSignals,ApplicationHistory} from './application-command-view';
-'use client';
 import Link from 'next/link';
 import {useState,useEffect,useRef} from 'react';
 import type {FormEvent} from 'react';
