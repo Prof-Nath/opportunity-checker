@@ -10,7 +10,7 @@ export async function catalogue(params:URLSearchParams,userId:string|null,admin:
  const id=params.get('id');if(view==='detail'){if(!id||id.length>80)throw new HttpError(400,'Opportunity ID required.');add('o.id=?',id)}
  if(view==='saved'){if(!userId)add('1=0');else add('EXISTS(SELECT 1 FROM saves s WHERE s.user_id=? AND s.opportunity_id=o.id)',userId)}
  if(view==='tracker'){if(!userId)add('1=0');else add('EXISTS(SELECT 1 FROM applications a WHERE a.user_id=? AND a.opportunity_id=o.id)',userId)}
- const q=params.get('q')||'';if(q.length>200)throw new HttpError(400,'Search is too long.');if(q)add("o.search LIKE ? ESCAPE '\\'",'%'+q.toLowerCase().replace(/[\\%_]/g,'\\$&')+'%');
+ const q=params.get('q')||'';if(q.length>200)throw new HttpError(400,'Search is too long.');for(const term of q.trim().toLowerCase().split(/\s+/).filter(Boolean))add("o.search LIKE ? ESCAPE '\\'",'%'+term.replace(/[\\%_]/g,'\\$&')+'%');
  for(const key of ['category','location','mode','funding'] as const){const v=params.get(key);if(v){if(v.length>300)throw new HttpError(400,'Filter is too long.');add(`o.${key}=?`,v)}}
  const dataset=params.get('dataset')||(['discover','home'].includes(view)?'real':'');if(dataset==='real')add('o.sample=0');if(dataset==='sample')add('o.sample=1');
  const audience=params.get('audience');if(audience==='Nigeria')add("(json_extract(o.data,'$.geographicEligibility') IN ('Worldwide','African Union member states') OR EXISTS(SELECT 1 FROM json_each(json_extract(o.data,'$.nationalities')) n WHERE lower(n.value)='nigeria') OR EXISTS(SELECT 1 FROM json_each(json_extract(o.data,'$.countries')) n WHERE lower(n.value)='nigeria'))");
