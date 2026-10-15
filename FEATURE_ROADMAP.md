@@ -30,3 +30,7 @@ Source inspection checkpoint: 13 October 2026, local source commit `95813a553fd4
 - Partner-submitted opportunities and sponsorship, always labeled and owner-reviewed before publication.
 - Secure documents only with private storage, ownership, scanning and deletion design; no current uploads.
 - Paid productivity features only after pricing, entitlement, payment and trust review. Critical official links remain accessible.
+
+## 15 October 2026 · disabled THE BLUES connection prototype
+
+`docs/BLUES-FEATURE-REGISTER.md` reconciles both existing inventories without replacing them. `docs/BLUES-INTEGRATION-CONTRACT.md` defines explicit separate-account consent, selected reviewed evidence, expiry, future authenticated service transport and revocation. Byte-identical strict schema/preview helpers are added under `lib/ecosystem`; an isolated recommendation preview accepts only expressly shared skills and verified published open scholarship/internship/SIWES records. No helper is connected to real Passport profiles, APIs, background jobs or UI. `features.accountLinking` and the shared connection flag are false; outbound learning referrals remain available. Certificates are rejected until NathLab has a legitimate issuer registry. Production revision 14 stays unchanged; no payment provider, source listing, alert schedule or production data is modified.

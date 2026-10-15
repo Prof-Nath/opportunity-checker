@@ -7,7 +7,7 @@ export const brand = {
   logoConcepts: [{name:'Waypoint',light:'/brand/waypoint.svg',dark:'/brand/waypoint-dark.svg'},{name:'Horizon',light:'/brand/horizon.svg',dark:'/brand/horizon-dark.svg'},{name:'Confluence',light:'/brand/confluence.svg',dark:'/brand/confluence-dark.svg'}],
   colors: { primary: '#2459d6', ink: '#12213b', accent: '#d9f285' },
 };
-export const features = { ai: false, payments: false, documentUploads: false, ecosystem: true, push: false };
+export const features = { ai: false, payments: false, documentUploads: false, ecosystem: true, accountLinking: false, push: false };
 /** Verified public NathLab destinations. Keep cross-product identity in one place. */
 export const learningPartner = {
   name: 'NathLab', catalogue: 'https://nathlab.prof-nath.chatgpt.site/explore',
