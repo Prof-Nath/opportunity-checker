@@ -1,6 +1,7 @@
 import type {PassportPlus,Preparation,PreparationRequirement} from './preparation';
 import {roundWindow} from './rounds';
 export type Profile = {
+ linkedinUrl?: string;
  plus?: PassportPlus;
  age?: number; gpa?: number; gpaScale?: number; languages?: string; studentStatus?: string; studyDestination?: string; programme?: string; timezone?: string;
  name?: string; education?: string; institution?: string; field?: string; academicYear?: string;
