@@ -35,3 +35,33 @@ Fictional demonstrations are labeled and cannot receive real applications. NathL
 - **Corrections:** Email thebluessupport@gmail.com with the opportunity URL/ID, official source link and a concise description of the suspected error. Never include passwords, transcripts, identity documents or full application drafts. Verify inbox ownership and response workflow before public beta.
 - **Account and privacy help:** Learners can download their private workspace JSON and use the confirmed-delete control. Provide an owner-reviewed support route for other access, correction, export and deletion requests; verify backup retention and actual request handling.
 - **Service incidents:** Display a clear retry path for transient errors and a verified support channel for persistent failures. Do not ask users to paste private notes or credentials into public messages.
+
+## Owner decision sheet — 20 October 2026 (private draft)
+
+This section is prepared for a lawyer and the owner. It is **not an approved notice or an operational promise**. Publish only after the decisions below are resolved and the delivered product matches the wording.
+
+### Cookies, local storage and analytics
+
+The inspected app stores a user-selected light/dark theme in browser local storage. A reusable sidebar component can set a sidebar-state cookie if mounted; confirm whether that component is used in this release before describing it as active. ChatGPT sign-in is handled by the hosting identity layer: obtain its actual session-cookie names, lifetimes and third-party identity notice from the operator. The application records its own account-scoped activity events and owner aggregate operations. No advertising pixel, third-party analytics SDK or marketing cookie was identified in the inspected source. Recheck the deployed build and hosting layer before publishing a cookie table or declaring consent unnecessary. Any later nonessential tracking needs a separate choice and withdrawal mechanism where legally required.
+
+### Consent and optional sharing
+
+In-app deadline and matching alerts follow account preferences; email and push delivery are not active. A user may change alert preferences, and this draft should state precisely when suppression takes effect after an acceptance test. Entering a LinkedIn URL is optional and removable; it is not LinkedIn OAuth or proof of ownership. An intentional public-opportunity share opens LinkedIn under its own terms. No Passport, application notes or NathLab learning record should transfer. Future account linking, selected-achievement sharing, marketing email and employer disclosures require purpose-specific notices, recorded affirmative choices, revocation and a tested isolation path before activation. Do not bundle these into a general service consent.
+
+### Data rights and support procedure to adopt
+
+1. Route access, correction, objection, export and deletion requests through a verified support inbox and record receipt privately. Ask only for the information needed to locate the account; do not collect passwords or identity documents by ordinary email.
+2. Authenticate the requester through the existing account or another proportionate process, then scope every lookup to that account. A downloaded JSON copy and self-service deletion are available in the app, but the support process must handle unavailable accounts, exports above the 2,000-record self-service cap, disputes and backup copies.
+3. Record the decision, affected systems, processor follow-up, completion and secure reply. Set legally reviewed response times and any exceptions before promising a deadline. Test the process with a disposable account, including a second-account isolation check.
+
+### Retention, backup and security decisions
+
+Private profile, Passport, saved items and application records persist until user action or a separately established retention rule; do not infer automatic expiry from operational cleanup. Confirm the deployed notification/event/audit retention settings against code, legal duties and actual backups. Specify backup location, encryption, access, retention and deletion propagation only after the hosting operator verifies them. A local synthetic restore is not a hosted D1 restore. Assign the incident owner, a secure escalation route and processor notification contacts; test an incident record and recovery exercise before making public resilience claims.
+
+### Terms, listing and complaints review
+
+Keep official provider links and the exact verification timestamp beside each listing. A reviewed source does not mean the application is currently open; deadlines, nationality rules, funding and forms must be rechecked at the provider. Historical and fictional examples must remain identifiable and outside the active genuine filter. Define the correction/unpublish workflow, appeals for an inaccurate listing, user conduct, account suspension, intellectual-property permissions for source summaries, applicable law and dispute procedure. Confirm support inbox delivery, complaint triage owner, escalation and response targets before inviting outside testers.
+
+### Professional review checklist
+
+Have Nigerian counsel assess the [Nigeria Data Protection Act 2023 and NDPC guidance](https://ndpc.gov.ng/resources/) as applied to this controller: lawful bases, transparency and rights, child-user policy, controller/processor roles and contracts, security and breach reporting, cross-border processing, records/impact assessment, and whether registration or audit duties apply at the actual processing scale. Obtain host/identity processor details and verify the legal entity and public contact first. Record counsel's revisions, owner approval, effective date and version; only then add navigable policy pages and acceptance evidence. This checklist does not assert that registration, a DPO, a specific retention period or a particular breach threshold applies to this project.
