@@ -1,7 +1,10 @@
-/** Replaceable product identity and owner-approved public contact channels. */
+/** Owner-approved display identity. Change these together after naming and legal review. */
 export const brand = {
   name: 'Opportunity Checker', parent: 'The Blues', monogram: 'oc',
+  tagline: 'YOUR NEXT STEP STARTS HERE', workspaceLabel: 'YOUR OPPORTUNITY WORKSPACE',
+  betaNotice: 'Working product name. Private beta development.',
   description: 'Find opportunities that fit you. Understand eligibility, prepare with confidence, and track your next step.',
+  // Empty until an owner-approved public origin exists. Never derive it from a staging request.
   domain: '', contactEmail: 'thebluesinternational@gmail.com', supportEmail: 'thebluessupport@gmail.com',
   logo: '/brand/waypoint.svg', logoDark: '/brand/waypoint-dark.svg', favicon: '/brand/waypoint.svg',
   logoConcepts: [{name:'Waypoint',light:'/brand/waypoint.svg',dark:'/brand/waypoint-dark.svg'},{name:'Horizon',light:'/brand/horizon.svg',dark:'/brand/horizon-dark.svg'},{name:'Confluence',light:'/brand/confluence.svg',dark:'/brand/confluence-dark.svg'}],
