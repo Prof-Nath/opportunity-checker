@@ -7,9 +7,9 @@
 - Private repository: https://github.com/Prof-Nath/opportunity-checker
 - Default branch `main`: latest observed commit `ec38ba0ad93869d474853375b3518e36d12f0071`.
 - Continuation branch: `work/final-beta-readiness-20261020`.
-- Latest remote branch HEAD: `fc59540cfda77c235897b7c2a3c3fbe460b8d093` (this 30 October audit-document commit). The latest application-code checkpoint remains `7ca9346ff82fafda16c4d0449f724a6e6fa5dc3b` (21 October).
-- The continuation branch is 19 commits ahead of `main` at `ec38ba0ad93869d474853375b3518e36d12f0071` and zero commits behind. The separate release branch remains at `1ac2d9ec9625b1a273f5f245c9f9a158915d4980`; the separate rebrand branch remains at `76e51b016e52a599035c3d0634689b0921b31ef7`.
-- No open pull request was returned by repository search. The latest checkpoint has no GitHub commit status entries or PR-triggered workflow runs. This is not evidence of a passing current CI run.
+- Latest application-code checkpoint: `7ca9346ff82fafda16c4d0449f724a6e6fa5dc3b` (21 October); the 30 October audit additions are documentation-only and do not change application code.
+- The separate release branch remains at `1ac2d9ec9625b1a273f5f245c9f9a158915d4980`; the separate rebrand branch remains at `76e51b016e52a599035c3d0634689b0921b31ef7`.
+- No open pull request was returned by repository search. No GitHub commit status entries or PR-triggered workflow runs were returned for the audited application-code checkpoint. This is not evidence of a passing current CI run.
 - No local checkout/worktree was available in this audit, so uncommitted local changes cannot be reported.
 
 ## Preservation and deployment boundary
