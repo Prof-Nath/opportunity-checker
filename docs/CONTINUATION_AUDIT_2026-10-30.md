@@ -71,22 +71,20 @@ Primary sources checked:
 
 No hosted catalogue record or publication state was changed by this public-source recheck.
 
-## Security gate — unresolved
+## Security gate — patch is now eligible; implementation and validation remain pending
 
-The readiness branch currently pins:
-- `next@16.3.8`
-- `react@19.2.6`
-- `react-dom@19.2.6`
-- `react-server-dom-webpack@19.2.6`
-- `eslint-config-next@16.3.4` (also behind the framework pin)
-- `sharp@0.35.5` via the workspace override.
+The readiness branch pins `next@16.3.8`, `react@19.2.6`, `react-dom@19.2.6`, `react-server-dom-webpack@19.2.6`, and `eslint-config-next@16.3.4`; `sharp@0.35.5` remains an existing workspace override. The repository's `pnpm-workspace.yaml` enforces `minimumReleaseAge: 10080` minutes (7 days) and `minimumReleaseAgeIgnoreMissingTime: false`.
 
-The October 14 Next.js security update requires a patched Next 16 release (16.4.1 or later); the React Server Components advisory lists 19.2.9 as the patched React 19.2 release. The branch's current Next and RSC package versions therefore remain a release blocker even though the prior production-only package audit reported zero high/critical findings. Next.js 16.4.3 is listed as the latest stable 16.x release on 23 October; preserve the repository's `minimumReleaseAge: 10080` policy and verify registry publication age before installing. Do not bypass the policy. After a policy-compliant compatible upgrade, regenerate the lockfile and rerun install, typecheck, build, unit tests, complete HTTP/restart tests, lint and full dependency audit.
+The October 14 Next.js security update requires a patched Next 16 release (16.4.1 or later); the React Server Components advisory lists 19.2.9 as the patched React 19.2 release. As of 30 October, the conservative policy-compliant target is `next@16.4.2`, `eslint-config-next@16.4.2`, `react@19.2.9`, `react-dom@19.2.9`, and `react-server-dom-webpack@19.2.9`: Next 16.4.2 was published 15 October and the React 19.2.9 patch was released 14 October, both older than the seven-day threshold. Next 16.4.3 (23 October) is newer but has not yet satisfied the full seven-day window at the 30 October audit time; do not select it until registry metadata confirms maturity. This is a recommended target set, not a tested compatibility result. Preserve the minimum-age policy and do not bypass it.
+
+Implementation still requires a runnable isolated checkout to update `package.json`, regenerate `pnpm-lock.yaml` with pnpm 11.25.0 under the existing policy, inspect the resolved dependency graph, and run the full suite. The exact `react-server-dom-webpack` peer graph and Vinext/Vite RSC integration must be validated before accepting the update. After the policy-compliant upgrade, rerun install, typecheck, build, unit tests, complete HTTP/restart tests, lint, production audit and full dependency audit.
 
 References:
 - https://nextjs.org/blog/nextjs-security-update-october-14-2026
 - https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3
-- https://github.com/vercel/next.js/releases
+- https://github.com/react/react/releases
+- https://www.npmjs.com/package/next?activeTab=versions
+- https://www.npmjs.com/package/eslint-config-next?activeTab=versions
 
 ## Alerts and 07:00 Lagos schedule — currently not operational
 
