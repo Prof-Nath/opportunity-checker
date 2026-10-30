@@ -7,8 +7,8 @@
 - Private repository: https://github.com/Prof-Nath/opportunity-checker
 - Default branch `main`: latest observed commit `ec38ba0ad93869d474853375b3518e36d12f0071`.
 - Continuation branch: `work/final-beta-readiness-20261020`.
-- Branch HEAD: `7ca9346ff82fafda16c4d0449f724a6e6fa5dc3b` (21 October 2026, documentation-only checkpoint).
-- The continuation branch is 18 commits ahead of the historical `ec38ba0` checkpoint and not behind it. The separate release branch remains at `1ac2d9ec9625b1a273f5f245c9f9a158915d4980`; the separate rebrand branch remains at `76e51b016e52a599035c3d0634689b0921b31ef7`.
+- Latest remote branch HEAD: `fc59540cfda77c235897b7c2a3c3fbe460b8d093` (this 30 October audit-document commit). The latest application-code checkpoint remains `7ca9346ff82fafda16c4d0449f724a6e6fa5dc3b` (21 October).
+- The continuation branch is 19 commits ahead of `main` at `ec38ba0ad93869d474853375b3518e36d12f0071` and zero commits behind. The separate release branch remains at `1ac2d9ec9625b1a273f5f245c9f9a158915d4980`; the separate rebrand branch remains at `76e51b016e52a599035c3d0634689b0921b31ef7`.
 - No open pull request was returned by repository search. The latest checkpoint has no GitHub commit status entries or PR-triggered workflow runs. This is not evidence of a passing current CI run.
 - No local checkout/worktree was available in this audit, so uncommitted local changes cannot be reported.
 
@@ -78,6 +78,7 @@ The readiness branch currently pins:
 - `react@19.2.6`
 - `react-dom@19.2.6`
 - `react-server-dom-webpack@19.2.6`
+- `eslint-config-next@16.3.4` (also behind the framework pin)
 - `sharp@0.35.5` via the workspace override.
 
 The October 14 Next.js security update requires a patched Next 16 release (16.4.1 or later); the React Server Components advisory lists 19.2.9 as the patched React 19.2 release. The branch's current Next and RSC package versions therefore remain a release blocker even though the prior production-only package audit reported zero high/critical findings. Next.js 16.4.3 is listed as the latest stable 16.x release on 23 October; preserve the repository's `minimumReleaseAge: 10080` policy and verify registry publication age before installing. Do not bypass the policy. After a policy-compliant compatible upgrade, regenerate the lockfile and rerun install, typecheck, build, unit tests, complete HTTP/restart tests, lint and full dependency audit.
