@@ -117,3 +117,14 @@ There is no verified hosted staging D1 export, isolated remote restore, hosted r
 - No application code, dependencies, migrations, hosted catalogue rows, secrets, schedules, access policies or deployments were changed.
 - This document records the remote repository checkpoint, current public-source findings and outstanding acceptance gates only.
 - No tests are claimed as newly executed on 30 October. The 20/21 October test results above are historical recorded evidence.
+
+
+## Continuation update — security remediation unblocked by package maturity (30 October 2026)
+
+A follow-up registry/release check confirms that the seven-day dependency age policy no longer blocks the conservative patch set. Next.js 16.4.2 was published on 15 October; React 19.2.9 was released on 14 October. Recommended target pins are therefore Next 16.4.2, eslint-config-next 16.4.2, React 19.2.9, React DOM 19.2.9 and react-server-dom-webpack 19.2.9. Next 16.4.3 (23 October) has not yet been proven to meet the full 10,080-minute window at the audit time, so it is not the selected target.
+
+The official React advisory classifies the RSC issue as critical (CVSS 9.5) and explicitly lists 19.2.9 as patched. Next.js 16.4.1 is the first 16.x patch release containing fixes for two critical RCE advisories and a high-severity App Router Server Actions DoS issue; 16.4.2 is a subsequent stable patch release. Sources: https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3 ; https://github.com/react/react/security/advisories/GHSA-h3gv-c5rc-p453 ; https://github.com/vercel/next.js/releases
+
+A tracked implementation issue was opened: https://github.com/Prof-Nath/opportunity-checker/issues/1. It specifies the exact target pins, the no-policy-bypass requirement, lockfile regeneration through pnpm 11.25.0, peer-graph checks, full test matrix and a draft-PR acceptance path. No source dependency or lockfile was changed in this follow-up because no runnable checkout/package manager was available in the current execution environment. This is an access/tooling limitation, not a technical incompatibility finding.
+
+**Next action:** execute issue #1 in a disposable local checkout of this branch, regenerate the lockfile with the pinned package manager and unchanged release-age policy, then run the full acceptance matrix. Do not merge or deploy until the exact test evidence is recorded.
